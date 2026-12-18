@@ -58,6 +58,7 @@ struct MenuSceneView: UIViewRepresentable {
         scene.scaleMode = .aspectFill
         scene.onNewGame = onNewGame
         scene.onLoadGame = onLoadGame
+        view.calmForTests()
         view.presentScene(scene)
         return view
     }
@@ -92,6 +93,7 @@ struct GameSceneView: UIViewRepresentable {
         if let slot = loadSlot {
             scene.savedData = SaveManager.shared.load(slot: slot)
         }
+        view.calmForTests()
         view.presentScene(scene)
 
         let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePinch(_:)))
@@ -115,5 +117,14 @@ struct GameSceneView: UIViewRepresentable {
                 scene?.applyPinch(scale: scale)
             }
         }
+    }
+}
+
+private extension SKView {
+    /// `-calm` (UI tests): two frames a second, so a slow CI simulator has time to answer taps on the title screen.
+    func calmForTests() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-calm") { preferredFramesPerSecond = 2 }
+        #endif
     }
 }

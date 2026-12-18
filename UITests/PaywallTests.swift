@@ -10,7 +10,7 @@ final class PaywallTests: XCTestCase {
     private let proName = "Gastown Pro", plans = "Gastown", yearly = "com.heyitsmejosh.nyc.pro.yearly"
 
     /// A fresh launch, on the screen with the Get Pro button.
-    private func openPro() { launch([]) }
+    private func openPro() { launch(["-calm"]) }
 
     private var store: SKTestSession!
     private let app = XCUIApplication()
