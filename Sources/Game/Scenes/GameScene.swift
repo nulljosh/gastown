@@ -58,7 +58,7 @@ final class GameScene: SKScene {
             gameState.currentTick = save.currentTick
             gameState.currentHour = (save.currentTick % ColonySystem.ticksPerDay) / 10
         } else {
-            let result = WorldGenerator.generate()
+            let result = WorldGenerator.generate(.current)
             grid = result.grid
             gameState.resourceNodes = result.resources
         }

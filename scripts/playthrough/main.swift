@@ -2,10 +2,10 @@
 // DemoBot issuing player commands. No window, no rendering. Exit 0 on victory, 1 if the day cap passes. Built and run by scripts/playthrough.sh.
 import Foundation
 
-@MainActor func play(maxDays: Int) -> Int32 {
+@MainActor func play(_ map: CityMap, maxDays: Int) -> Int32 {
     let gs = GameState()
     gs.autoSaveEnabled = false
-    let world = WorldGenerator.generate()
+    let world = WorldGenerator.generate(map)
     gs.resourceNodes = world.resources
     let tileMap = TileMap(grid: world.grid)
     let pathfinder = Pathfinder(columns: WorldGenerator.gridSize, rows: WorldGenerator.gridSize)
@@ -47,4 +47,9 @@ import Foundation
 }
 
 let days = CommandLine.arguments.count > 1 ? Int(CommandLine.arguments[1]) ?? 200 : 200
-exit(MainActor.assumeIsolated { play(maxDays: days) })
+exit(MainActor.assumeIsolated {
+    CityMap.allCases.reduce(0) { failed, map in
+        print("== \(map.name)")
+        return max(failed, play(map, maxDays: days))
+    }
+})

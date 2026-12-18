@@ -44,4 +44,4 @@ CI runs both (`.github/workflows/test.yml`), plus a check that the file referenc
 
 Open a GitHub issue with steps to reproduce. The smaller the repro, the faster it gets fixed.
 
-For security problems, email trommatic@icloud.com instead. See [SECURITY.md](SECURITY.md).
+For security problems, email info@jaybulb.com instead. See [SECURITY.md](SECURITY.md).

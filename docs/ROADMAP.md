@@ -332,3 +332,7 @@ nyc/ROADMAP.md
 
 ## Ingested 2026-11-13
 - [ ] Game is much more built out but still kind of confusing. Needs a better but shorter, straightforward tutorial. Maybe simplify the core mechanic too.
+
+## 2.1.0: Gastown Pro
+- [ ] Built: three more maps and two more saves. Submit in its turn (one submission a week)
+- [ ] The other maps on the web too (Apple apps only for now)

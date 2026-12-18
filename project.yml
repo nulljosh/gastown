@@ -7,8 +7,8 @@ options:
 settings:
   DEVELOPMENT_TEAM: QMM486NPYC
   SWIFT_VERSION: "6.0"
-  MARKETING_VERSION: "2.0.0"
-  CURRENT_PROJECT_VERSION: "202610211135"
+  MARKETING_VERSION: "2.1.0"
+  CURRENT_PROJECT_VERSION: "202612182000"
 targets:
   Gastown:
     type: application
@@ -55,6 +55,25 @@ targets:
       INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.games
       INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: false
       TARGETED_DEVICE_FAMILY: "1,2"
+    scheme:
+      testTargets:
+        - GastownUITests
+  # Buys Gastown Pro from a local test store. Run by .github/workflows/test.yml.
+  GastownUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+        excludes: ["*.storekit"]
+      - path: UITests/Gastown.storekit
+        buildPhase: resources
+    dependencies:
+      - target: Gastown-iOS
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.heyitsmejosh.nyc.uitests
+      GENERATE_INFOPLIST_FILE: YES
+      TEST_TARGET_NAME: Gastown-iOS
+      SWIFT_VERSION: "5.0"
   SimTests:
     type: bundle.unit-test
     platform: macOS

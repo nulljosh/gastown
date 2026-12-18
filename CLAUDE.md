@@ -15,6 +15,10 @@ Live /loop on gastown: fix the game, QA until it works. See `docs/LOOP-HANDOFF.m
 - The Gastown Sans typeface is built by `scripts/gen_font.py`. Don't hand-edit the .ttf files.
 - No emojis. No em dashes in docs.
 
+## Gastown Pro (Apple apps, from 2.1.0)
+
+`Sources/HUD/AppPro.swift` is the same file in every app; `GastownPro.swift` has this app's words and the bar over the title screen. Maps are `CityMap` in `WorldGenerator.swift`: a new one changes water and supplies, never rules, and `scripts/playthrough.sh` must win on all of them. Only Gastown exists on the web. Keep `UITests/Gastown.storekit` the same as App Store Connect. Money: `docs/MONEY.md`.
+
 ## Landing
 
 - No embedded game on the landing (Joshua, 2026-10-21): the hero film plus "Play now" (`/app`) and the App Store badge (`landing/app-store.svg`, Apple's official file). This overrides the labs "real app on the page" rule for this repo.

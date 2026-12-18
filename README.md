@@ -57,7 +57,7 @@ xcodebuild test -project Gastown.xcodeproj -scheme Gastown -destination 'platfor
 - [Architecture](docs/ARCHITECTURE.md) and [Web API](docs/API.md).
 - [Changelog](docs/CHANGELOG.md).
 
-Found a security problem? Email trommatic@icloud.com. See [SECURITY.md](docs/SECURITY.md).
+Found a security problem? Email info@jaybulb.com. See [SECURITY.md](docs/SECURITY.md).
 
 ## Privacy
 

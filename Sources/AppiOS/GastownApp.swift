@@ -32,6 +32,7 @@ struct GastownApp: App {
                             showMenu = false
                         }
                     )
+                    .overlay(alignment: .bottom) { TitleBar() }
                 } else {
                     GameView(gameState: gameState, loadSlot: loadSlot)
                 }
