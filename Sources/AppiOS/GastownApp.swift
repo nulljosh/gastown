@@ -3,6 +3,16 @@ import SpriteKit
 
 @main
 struct GastownApp: App {
+    /// `-calm` (UI tests): no city behind the title screen. A UI test reads every node on screen, hidden or not, and
+    /// the city's tiles made each look take over a minute.
+    static let calm: Bool = {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-calm")
+        #else
+        false
+        #endif
+    }()
+
     @State private var themeChoice = Theme.choice
     @State private var gameState = GameState()
     // ponytail: `-colony` (store screenshots and QA) skips the menu; GameScene stages the colony.
@@ -14,8 +24,10 @@ struct GastownApp: App {
         WindowGroup {
             ZStack {
                 if showMenu {
-                    GameSceneView(gameState: menuBackdrop, loadSlot: nil)
-                        .accessibilityHidden(true)   // scenery: VoiceOver would walk every tile of the city, over and over
+                    if !Self.calm {
+                        GameSceneView(gameState: menuBackdrop, loadSlot: nil)
+                            .accessibilityHidden(true)   // scenery, nothing to read out
+                    }
                     MenuSceneView(
                         onNewGame: {
                             gameState = GameState()
@@ -124,10 +136,8 @@ struct GameSceneView: UIViewRepresentable {
 private extension SKView {
     /// `-calm` (UI tests): the scene stops after a second, so a slow CI simulator has time to answer taps on the title screen.
     func calmForTests() {
-        #if DEBUG
-        guard ProcessInfo.processInfo.arguments.contains("-calm") else { return }
+        guard GastownApp.calm else { return }
         preferredFramesPerSecond = 2
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.isPaused = true }
-        #endif
     }
 }

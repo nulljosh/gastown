@@ -23,7 +23,7 @@ struct GastownApp: App {
             ZStack {
                 if showMenu {
                     GameSceneView(gameState: menuBackdrop, loadSlot: nil)
-                        .accessibilityHidden(true)   // scenery: VoiceOver would walk every tile of the city, over and over
+                        .accessibilityHidden(true)   // scenery, nothing to read out
                     MenuSceneView(
                         onNewGame: startNewGame,
                         onLoadGame: { slot in
