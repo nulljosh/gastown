@@ -28,14 +28,14 @@ final class PaywallTests: XCTestCase {
     func testBuyUnlocksAndExpiryLocks() throws {
         openPro()
         waitFor("Get \(proName)")
-        app.buttons["get-pro"].firstMatch.tap()
+        tap("get-pro")
         let screen = waitFor("14.99")
         sleep(5)   // the plans fade in, and a sheet in the wrong place closes itself
         picture("paywall")
         for (what, pattern) in [("title", proName), ("yearly price", "14\\.99"), ("monthly price", "[^0-9]1\\.99"), ("3-day trial", "(3|three)[ -]?days?"), ("restore", "restore")] {
             XCTAssertNotNil(screen.range(of: pattern, options: [.regularExpression, .caseInsensitive]), "\(what) missing from: \(screen)")
         }
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Try It Free'")).firstMatch.tap()
+        tap("Try It Free")
         waitFor("You have \(proName)")
         picture("bought")
         XCTAssertEqual(store.allTransactions().map(\.productIdentifier), [yearly])
@@ -53,9 +53,9 @@ final class PaywallTests: XCTestCase {
     func testMapAsksForPro() {
         openPro()
         waitFor("Map: Gastown")
-        app.buttons["map"].firstMatch.tap()
+        tap("map")
         waitFor("Kitsilano")
-        app.buttons["Kitsilano"].firstMatch.tap()
+        tap("Kitsilano")
         waitFor("Two more saved colonies")
     }
 
@@ -77,6 +77,24 @@ final class PaywallTests: XCTestCase {
         picture("missing")
         XCTFail("\(text) missing from: \(screen)", file: file, line: line)
         return screen
+    }
+
+    /// Taps the button with this id, or whose label starts with this, where the last snapshot shows it: a live query times out here.
+    private func tap(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        func find(_ e: XCUIElementSnapshot) -> XCUIElementSnapshot? {
+            if e.elementType == .button, e.identifier == name || e.label.hasPrefix(name), !e.frame.isEmpty { return e }
+            for child in e.children { if let hit = find(child) { return hit } }
+            return nil
+        }
+        for _ in 0..<5 {
+            if let now = try? app.snapshot(), let button = find(now) {
+                app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY)).tap()
+                return
+            }
+            sleep(3)
+        }
+        picture("no button")
+        XCTFail("no \(name) button", file: file, line: line)
     }
 
     private func picture(_ name: String) {

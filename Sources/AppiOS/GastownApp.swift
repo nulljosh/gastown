@@ -121,10 +121,12 @@ struct GameSceneView: UIViewRepresentable {
 }
 
 private extension SKView {
-    /// `-calm` (UI tests): two frames a second, so a slow CI simulator has time to answer taps on the title screen.
+    /// `-calm` (UI tests): the scene stops after a second, so a slow CI simulator has time to answer taps on the title screen.
     func calmForTests() {
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-calm") { preferredFramesPerSecond = 2 }
+        guard ProcessInfo.processInfo.arguments.contains("-calm") else { return }
+        preferredFramesPerSecond = 2
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.isPaused = true }
         #endif
     }
 }

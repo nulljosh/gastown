@@ -165,6 +165,7 @@ struct SettingsView: View {
             }
         }
         .proPlans($pro.showingPlans)
+        .tint(Theme.accent)
     }
 
     private func controlRow(key: String, action: String) -> some View {

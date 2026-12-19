@@ -37,7 +37,12 @@ struct TitleBar: View {
                 }
             } label: { Label("Map: \(map.name)", systemImage: "map") }
             .accessibilityIdentifier("map")
-            ProRow()
+            // Not ProRow: its sheet would take the white tint below, and the plans would be white on white
+            if pro.isPro {
+                Label("You have Gastown Pro", systemImage: "checkmark.seal.fill")
+            } else if ProStore.canSell {
+                Button("Get Gastown Pro") { pro.showingPlans = true }.accessibilityIdentifier("get-pro")
+            }
         }
         .font(.gastown(size: 15, weight: .bold))
         .foregroundStyle(.white)
@@ -48,5 +53,6 @@ struct TitleBar: View {
         .fixedSize()
         .padding(16)
         .proPlans($pro.showingPlans)
+        .tint(Theme.accent)   // for the plans; the white above is for the buttons over the scene
     }
 }
