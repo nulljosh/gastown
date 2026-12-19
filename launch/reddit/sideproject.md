@@ -6,6 +6,6 @@ Body: I wanted a survival sim where nothing happens unless I decide it. No idle 
 
 Built in Swift 6 and SpriteKit, one codebase for iOS and macOS.
 
-Free on the web. On the App Store it's $0.99 upfront, no ads, no timers, nothing else to buy. Would love feedback on the difficulty curve and whether the night phase reads clearly.
+Free on the web. It's free on the App Store too, no ads, no timers, nothing else to buy. Would love feedback on the difficulty curve and whether the night phase reads clearly.
 
 https://gastown.jaybulb.com

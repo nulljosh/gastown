@@ -3,6 +3,16 @@ import SpriteKit
 
 @main
 struct GastownApp: App {
+    /// `-calm` (UI tests): no city behind the title screen. A UI test reads every node on screen, hidden or not, and
+    /// the city's tiles made each look take over a minute.
+    static let calm: Bool = {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-calm")
+        #else
+        false
+        #endif
+    }()
+
     @State private var themeChoice = Theme.choice
     @State private var gameState = GameState()
     // ponytail: `-colony` (store screenshots and QA) skips the menu; GameScene stages the colony.
@@ -14,7 +24,10 @@ struct GastownApp: App {
         WindowGroup {
             ZStack {
                 if showMenu {
-                    GameSceneView(gameState: menuBackdrop, loadSlot: nil)
+                    if !Self.calm {
+                        GameSceneView(gameState: menuBackdrop, loadSlot: nil)
+                            .accessibilityHidden(true)   // scenery, nothing to read out
+                    }
                     MenuSceneView(
                         onNewGame: {
                             gameState = GameState()
@@ -32,6 +45,7 @@ struct GastownApp: App {
                             showMenu = false
                         }
                     )
+                    .overlay(alignment: .bottom) { TitleBar() }
                 } else {
                     GameView(gameState: gameState, loadSlot: loadSlot)
                 }
@@ -57,6 +71,7 @@ struct MenuSceneView: UIViewRepresentable {
         scene.scaleMode = .aspectFill
         scene.onNewGame = onNewGame
         scene.onLoadGame = onLoadGame
+        view.calmForTests()
         view.presentScene(scene)
         return view
     }
@@ -91,6 +106,7 @@ struct GameSceneView: UIViewRepresentable {
         if let slot = loadSlot {
             scene.savedData = SaveManager.shared.load(slot: slot)
         }
+        view.calmForTests()
         view.presentScene(scene)
 
         let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePinch(_:)))
@@ -114,5 +130,14 @@ struct GameSceneView: UIViewRepresentable {
                 scene?.applyPinch(scale: scale)
             }
         }
+    }
+}
+
+private extension SKView {
+    /// `-calm` (UI tests): the scene stops after a second, so a slow CI simulator has time to answer taps on the title screen.
+    func calmForTests() {
+        guard GastownApp.calm else { return }
+        preferredFramesPerSecond = 2
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.isPaused = true }
     }
 }

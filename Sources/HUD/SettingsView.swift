@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Bindable var gameState: GameState
     @State private var themeChoice = Theme.choice
     @State private var slots = SaveManager.shared.listSlots()
+    @ObservedObject private var pro = ProStore.shared
     #if os(macOS)
     @State private var isFullScreen = NSApp.keyWindow?.styleMask.contains(.fullScreen) ?? false
     #endif
@@ -127,11 +128,14 @@ struct SettingsView: View {
                         }
                         Spacer()
                         Button("SAVE") {
-                            NotificationCenter.default.post(
-                                name: .performSaveToSlot,
-                                object: nil,
-                                userInfo: ["slot": i + 1]
-                            )
+                            Task {   // the first slot is free
+                                if i > 0 { guard await pro.allows() else { return } }
+                                NotificationCenter.default.post(
+                                    name: .performSaveToSlot,
+                                    object: nil,
+                                    userInfo: ["slot": i + 1]
+                                )
+                            }
                         }
                         .font(.gastown(size: 10, weight: .bold))
                         .foregroundStyle(Theme.accent)
@@ -160,6 +164,8 @@ struct SettingsView: View {
                     .frame(width: 1)
             }
         }
+        .proPlans($pro.showingPlans)
+        .tint(Theme.accent)
     }
 
     private func controlRow(key: String, action: String) -> some View {

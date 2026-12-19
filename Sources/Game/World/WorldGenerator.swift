@@ -1,5 +1,42 @@
 import Foundation
 
+/// Where a new colony starts. Gastown is the original and the only one on the web. The others change the water and what
+/// lies on the sidewalks, never the rules, and scripts/playthrough.sh has to win on all of them.
+enum CityMap: String, CaseIterable, Sendable {
+    case gastown, kitsilano, granville, stanley
+
+    var name: String {
+        switch self {
+        case .gastown: return "Gastown"
+        case .kitsilano: return "Kitsilano"
+        case .granville: return "Granville Island"
+        case .stanley: return "Stanley Park"
+        }
+    }
+
+    /// Nil on Gastown, whose shoreline is WorldGenerator.addWater.
+    func isWater(_ row: Int, _ col: Int) -> Bool {
+        switch self {
+        case .gastown: return false
+        case .kitsilano: return row < 24 - (col / 16) % 3 * 2            // a long beach that steps in and out
+        case .granville:                                                 // a strip between two channels, three bridges over each
+            let channel = (36..<42).contains(row) || (90..<96).contains(row)
+            return channel && !(32..<36).contains(col) && !(64..<68).contains(col) && !(96..<100).contains(col)
+        case .stanley: return row < 14 || col < 14 || col >= 114          // a park with the sea on three sides
+        }
+    }
+
+    /// What turns up, how often (one sidewalk tile in `odds`) and how much of it there is.
+    var supplies: (types: [ResourceType], odds: Int, scale: Double) {
+        switch self {
+        case .gastown: return ([.food, .food, .materials, .materials, .materials, .power], 40, 1)
+        case .kitsilano: return ([.food, .food, .food, .materials, .materials, .power], 40, 1)     // plenty to eat, less to build with
+        case .granville: return ([.food, .food, .materials, .materials, .materials, .power], 64, 2) // fewer piles, twice the size
+        case .stanley: return ([.food, .materials, .materials, .materials, .materials, .power], 36, 1) // timber, and little food
+        }
+    }
+}
+
 @MainActor
 struct WorldGenerator {
     static let gridSize = 128
@@ -9,7 +46,7 @@ struct WorldGenerator {
     static let streetWidth = 3
     static let sidewalkWidth = 1
 
-    static func generate() -> (grid: [[TileType]], resources: [ResourceModel]) {
+    static func generate(_ map: CityMap = .gastown) -> (grid: [[TileType]], resources: [ResourceModel]) {
         var grid = Array(repeating: Array(repeating: TileType.building, count: gridSize), count: gridSize)
         var resources: [ResourceModel] = []
 
@@ -47,19 +84,20 @@ struct WorldGenerator {
             }
         }
 
-        addWater(&grid)
+        if map == .gastown { addWater(&grid) } else { addWater(&grid, map) }
 
-        let resourceTypes: [ResourceType] = [.food, .food, .materials, .materials, .materials, .power]
+        let (resourceTypes, odds, scale) = map.supplies
         for row in 0..<gridSize {
             for col in 0..<gridSize {
-                if grid[row][col] == .sidewalk && Int.random(in: 0..<40) == 0 {
+                if grid[row][col] == .sidewalk && Int.random(in: 0..<odds) == 0 {
                     let rtype = resourceTypes[Int.random(in: 0..<resourceTypes.count)]
-                    let maxAmt: Int
+                    let base: Double
                     switch rtype {
-                    case .food: maxAmt = 10
-                    case .materials: maxAmt = 15
-                    case .power: maxAmt = 8
+                    case .food: base = 10
+                    case .materials: base = 15
+                    case .power: base = 8
                     }
+                    let maxAmt = Int(base * scale)
                     resources.append(ResourceModel(
                         id: UUID(),
                         type: rtype,
@@ -87,6 +125,20 @@ struct WorldGenerator {
                 else if row == inletRows.upperBound || ((row == creekRows.lowerBound - 1 || row == creekRows.upperBound) && creekCols.contains(col) && !bridgeCols.contains(col)) { grid[row][col] = .sidewalk }
                 else if creek { grid[row][col] = .road }
             }
+        }
+    }
+
+    /// The other maps: water, a seawall on every tile that touches it, and roads over the bridges.
+    private static func addWater(_ grid: inout [[TileType]], _ map: CityMap) {
+        for row in 0..<gridSize {
+            for col in 0..<gridSize {
+                if map.isWater(row, col) { grid[row][col] = .empty; continue }
+                let shore = [(row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)].contains { map.isWater($0.0, $0.1) }
+                if shore { grid[row][col] = map == .granville && ((36..<42).contains(row) || (90..<96).contains(row)) ? .road : .sidewalk }
+            }
+        }
+        if map == .granville {   // the bridge decks
+            for row in Array(36..<42) + Array(90..<96) { for col in Array(32..<36) + Array(64..<68) + Array(96..<100) { grid[row][col] = .road } }
         }
     }
 

@@ -23,6 +23,7 @@ struct GastownApp: App {
             ZStack {
                 if showMenu {
                     GameSceneView(gameState: menuBackdrop, loadSlot: nil)
+                        .accessibilityHidden(true)   // scenery, nothing to read out
                     MenuSceneView(
                         onNewGame: startNewGame,
                         onLoadGame: { slot in
@@ -35,6 +36,7 @@ struct GastownApp: App {
                             showMenu = false
                         }
                     )
+                    .overlay(alignment: .bottom) { TitleBar() }
                 } else {
                     GameView(gameState: gameState, loadSlot: loadSlot)
                 }
