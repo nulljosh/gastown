@@ -57,7 +57,7 @@ enum CoachLine {
         }
     }
 
-    static func advance(_ gs: GameState, _ event: Event) {
+    @MainActor static func advance(_ gs: GameState, _ event: Event) {
         switch (gs.tutorialStep, event) {
         case (0, .ordered): gs.tutorialStep = 1
         case (1, .built): gs.tutorialStep = 2
