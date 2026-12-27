@@ -11,7 +11,7 @@ import { setupInput } from './input.js';
 import { updateHUD, checkTutorialAdvance } from './hud.js';
 import { saveGame, loadGame, listSlots, rebuildGrid } from './save.js';
 import { tickParticles, spawnBuildDust, spawnAtTile } from './particles.js';
-import { initTheme, toggleTheme, resolvedTheme } from './theme.js';
+import { initTheme } from './theme.js';
 
 let selectedDifficulty = 'medium';
 let state = null;
@@ -95,10 +95,6 @@ function showMenu() {
         zoomIntoGame(null);
     };
 
-    const themeBtn = document.getElementById('menu-theme');
-    const labelTheme = () => { themeBtn.textContent = resolvedTheme() === 'dark' ? 'Dark' : 'Light'; };
-    labelTheme();
-    themeBtn.onclick = () => { toggleTheme(); labelTheme(); };
 }
 
 // Zoom the demo camera in, fade the menu out, then hand over a real game.

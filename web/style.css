@@ -711,3 +711,17 @@ hr { border:none; border-top:1px solid var(--border-light); margin:8px 0; }
 .pause-action-btn:hover { transform:none; background:#34428a; }
 .pause-action-btn.primary:hover { background:#ffe77e; }
 .pause-action-btn:active { transform:translateY(2px); }
+
+/* Title screen: the same navy panels and gold button as the game, over a street you can actually see */
+#menu { background:linear-gradient(rgba(10,12,28,.25), rgba(10,12,28,.62)); }
+#menu, #menu button { font-family:'Gastown Sans',var(--font-chill); }
+#menu .menu-title { color:#ffde5a; text-shadow:0 4px 0 #0a0c1c, 0 0 24px rgba(10,12,28,.8); }
+#menu .menu-subtitle { color:#f0f6ff; text-shadow:0 2px 0 #0a0c1c; }
+#menu .menu-btn {
+    background:#ffde5a; color:#0a0c1c; border:3px solid #0a0c1c; border-radius:14px;
+    box-shadow:inset 0 3px 0 #fff3b0, 0 5px 0 #0a0c1c; opacity:1;
+}
+#menu .menu-btn-soft { background:#1b2452; color:#f0f6ff; box-shadow:inset 0 3px 0 #4a5aa8, 0 5px 0 #0a0c1c; }
+#menu .menu-btn:hover { transform:none; filter:brightness(1.08); opacity:1; }
+#menu .menu-btn:active { transform:translateY(3px); }
+#menu .menu-panel { background:#1b2452; border:3px solid #0a0c1c; border-radius:16px; padding:4px 16px 14px; margin-top:14px; max-width:min(420px,92vw); color:#f0f6ff; }

@@ -2,7 +2,6 @@
 
 import { ResourceTypes, BuildingType, BuildingTypes, selectedColonist } from './state.js';
 import { listSlots } from './save.js';
-import { toggleTheme, resolvedTheme } from './theme.js';
 
 import { bedCount, clockProgress, canAfford } from './systems.js';
 
@@ -253,29 +252,6 @@ function updateSettings(state, callbacks) {
         row.appendChild(btn);
         panel.appendChild(row);
     }
-
-    panel.appendChild(createHR());
-
-    const appearTitle = document.createElement('div');
-    appearTitle.className = 'hud-section-title';
-    appearTitle.textContent = 'APPEARANCE';
-    panel.appendChild(appearTitle);
-
-    const themeRow = document.createElement('div');
-    themeRow.className = 'save-row';
-    const themeLabel = document.createElement('span');
-    themeLabel.style.cssText = 'color:var(--text-1);font-size:12px';
-    themeLabel.textContent = 'Theme';
-    const themeBtn = document.createElement('button');
-    themeBtn.className = 'save-btn';
-    themeBtn.textContent = resolvedTheme() === 'dark' ? 'DARK' : 'LIGHT';
-    themeBtn.onclick = e => {
-        e.stopPropagation();
-        themeBtn.textContent = toggleTheme() === 'dark' ? 'DARK' : 'LIGHT';
-    };
-    themeRow.appendChild(themeLabel);
-    themeRow.appendChild(themeBtn);
-    panel.appendChild(themeRow);
 
     panel.appendChild(createHR());
 
