@@ -10,6 +10,7 @@ import numpy as np
 
 RATE, FPS = 44100, 24
 voices = Path(__file__).parent / "voice"
+audio = Path(__file__).resolve().parent.parent / "web" / "audio"
 rng = np.random.default_rng(1886)
 
 
@@ -34,16 +35,37 @@ def rain(n):
     return out / np.sqrt((out ** 2).mean()) * .011
 
 
-def tune(n):
-    out, beat = np.zeros(n), 60 / 88
-    hz = lambda semis: 440 * 2 ** (semis / 12)   # semitones from the A above middle C
-    chords = [(-14, -10, -7, -2), (-17, -14, -10, -5), (-21, -17, -14, -9), (-19, -15, -12, -7)]   # G, Em, C, D
-    for bar in range(int(n / RATE / (beat * 4)) + 1):
-        chord, start = chords[bar % 4], bar * beat * 4
-        for half in (0, 2):
-            put(out, start + half * beat, tone(hz(chord[0] - 12), beat * 2, (1, .3), 1.6, .02) * .5)
-        for i, step in enumerate((0, 1, 2, 1, 3, 2, 1, 2)):
-            put(out, start + i * beat / 2, tone(hz(chord[step] + 12), 1.1, (1, .35, .12), 5.5) * (.34 if i % 4 == 0 else .22))
+def decode(path):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).astype(float)
+
+
+def music(n, cues):
+    """The game's own soundtrack, looped, changing with day and night as it does in play."""
+    loops = {k: np.resize(decode(audio / f"music_{k}.mp3"), n) for k in ("day", "night")}
+    marks = [(int(c["frame"] / FPS * RATE), c["id"]) for c in cues if c["id"] in loops] or [(0, "day")]
+    at_night = np.zeros(n)
+    for at, name in marks:
+        at_night[min(at, n):] = name == "night"
+    at_night[:marks[0][0]] = marks[0][1] == "night"
+    k = RATE                                             # a second to cross from one to the other
+    pad = np.pad(at_night[::100], (k // 200, k // 200), "edge")
+    mix = np.repeat(np.convolve(pad, np.ones(k // 100) / (k // 100), "valid"), 100)
+    mix = np.pad(mix, (0, max(0, n - len(mix))), "edge")[:n]
+    return loops["day"] * (1 - mix) + loops["night"] * mix
+
+
+def effects(n, cues):
+    out, last, clips = np.zeros(n), {}, {}
+    for c in cues:
+        if not c["id"].startswith("sfx:") or c["id"] == "sfx:win":   # the whistle is its own cue
+            continue
+        name, at = c["id"][4:], c["frame"] / FPS
+        if at - last.get(name, -9) < (.6 if name in ("brick", "food") else .08):
+            continue
+        last[name] = at
+        clips.setdefault(name, decode(audio / f"{name}.mp3"))
+        put(out, at, clips[name] * (.14 if name in ("brick", "food") else .3))
     return out
 
 
@@ -86,6 +108,8 @@ name, cues, frames, out = sys.argv[1], json.loads(Path(sys.argv[2]).read_text())
 n = int(frames / FPS * RATE)
 voice, extra = np.zeros(n), np.zeros(n)
 for cue in cues:
+    if cue["id"] in ("night", "day") or cue["id"].startswith("sfx:"):
+        continue
     if cue["id"] == "whistle":
         put(extra, cue["frame"] / FPS, chime())
     else:
@@ -95,8 +119,8 @@ busy = (np.abs(voice) > .01) | (np.abs(extra) > .02)
 window = int(.5 * RATE)
 near = np.convolve(busy[::100].astype(float), np.ones(window // 100) / (window // 100), "same")
 duck = 1 - .6 * np.minimum(1, np.repeat(near * 4, 100)[:n])
-bed = rain(n) + tune(n) * (.42 if name == "trailer" else .14)
-track = bed * duck + voice + extra
+bed = rain(n) + music(n, cues) * (.34 if name == "trailer" else .13)
+track = bed * duck + effects(n, cues) * (.5 + .5 * duck) + voice + extra
 track *= np.minimum(1, (n - np.arange(n)) / (1.6 * RATE))
 save(out, track * min(1, .92 / np.abs(track).max()))
 print(f"sound: {n / RATE:.1f}s, {len(cues)} cues")

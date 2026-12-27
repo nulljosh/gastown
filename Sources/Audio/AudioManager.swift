@@ -49,9 +49,9 @@ final class AudioManager {
     }
 
     private func startMusic() {
-        music?.setVolume(0, fadeDuration: 1.5)
         let old = music
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { old?.stop() }
+        old?.setVolume(0, fadeDuration: 1.5)
+        Task { try? await Task.sleep(for: .seconds(1.6)); old?.stop() }   // stays on the main actor
         music = nil
         guard musicEnabled, let next = player(track) else { return }
         next.numberOfLoops = -1

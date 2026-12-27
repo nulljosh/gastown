@@ -47,7 +47,7 @@ async function start() {
     mine.source.start();
 }
 
-function unlock() {
+export function unlock() {
     if (!ac) {
         const Context = window.AudioContext || window.webkitAudioContext;
         if (!Context) return;
@@ -59,6 +59,9 @@ function unlock() {
     if (ac.state === 'suspended' && !document.hidden) ac.resume();
     start();
 }
+
+let heard = null;   // a film listens, to put the effects on its own sound track
+export function onPlay(fn) { heard = fn; }
 
 export function initSound() {
     for (const kind of ['pointerdown', 'keydown', 'touchend']) addEventListener(kind, unlock, { passive: true });
@@ -75,6 +78,7 @@ export function night(isNight) {
 }
 
 export async function play(name, volume = 1) {
+    heard?.(name);
     if (!ac || !prefs.sound) return;
     const now = performance.now();
     if (now - (last[name] || 0) < (GAP[name] || 40)) return;

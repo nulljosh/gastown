@@ -12,7 +12,7 @@ import { updateHUD, checkTutorialAdvance } from './hud.js';
 import { saveGame, loadGame, listSlots, rebuildGrid } from './save.js';
 import { tickParticles, spawnBuildDust, spawnAtTile } from './particles.js';
 import { initTheme } from './theme.js';
-import { initSound, play, night, prefs } from './sound.js';
+import { initSound, play, night, prefs, unlock } from './sound.js';
 
 let selectedDifficulty = 'medium';
 let state = null;
@@ -357,9 +357,14 @@ async function startFilm(which) {
     // &live: play it in front of someone, in real time and with the sound, without a recorder asking for frames.
     if (new URLSearchParams(location.search).has('live')) {
         let played = 0;
+        unlock();   // the Dock app lets sound start by itself; a browser waits for a tap
         const timer = setInterval(() => {
             if (!window._film.step()) clearInterval(timer);
-            for (; played < window._film.cues.length; played++) new Audio(`voice/${window._film.cues[played].id}.mp3`).play().catch(() => {});
+            for (; played < window._film.cues.length; played++) {
+                const { id } = window._film.cues[played];
+                night(state.isNight);
+                if (!/^(sfx:|night$|day$)/.test(id)) new Audio(`voice/${id}.mp3`).play().catch(() => {});
+            }
         }, 1000 / 24);
     }
 }

@@ -4,6 +4,7 @@
 import { TILE_SIZE } from './world.js';
 import { BuildingType } from './state.js';
 import { canAfford, bedCount } from './systems.js';
+import { onPlay } from './sound.js';
 
 const T = TILE_SIZE, REAL = 1 / 6;
 
@@ -37,7 +38,8 @@ export async function makeFilm(api, which) {
     const cap = text => { capEl.classList.remove('say'); capEl.textContent = text || ''; };
     // What the sound track plays and when, in frames: the narration and the clock's whistle.
     const cues = [];
-    let shot = 0, talkEnd = 0;
+    let shot = 0, talkEnd = 0, wasNight = null;
+    onPlay(name => cues.push({ id: `sfx:${name}`, frame: shot }));
 
     let tapLife = 0, fast = false;   // no finger while the film is sped up: it would never leave the screen
     const finger = (x, y) => { if (fast) return; tapEl.style.left = x + 'px'; tapEl.style.top = y + 'px'; tapEl.hidden = false; tapLife = 9; };
@@ -204,6 +206,7 @@ export async function makeFilm(api, which) {
         step() {
             const r = film.next();
             shot++;
+            if (state.isNight !== wasNight) { wasNight = state.isNight; cues.push({ id: wasNight ? 'night' : 'day', frame: shot }); }
             if (capEl.classList.contains('say') && shot >= talkEnd) cap('');
             api.draw();
             return !r.done;
