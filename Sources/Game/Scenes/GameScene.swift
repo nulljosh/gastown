@@ -81,7 +81,7 @@ final class GameScene: SKScene {
             }
             // Rebuild colonist nodes from loaded state
             for model in gameState.colonists {
-                let node = ColonistNode(id: model.id)
+                let node = ColonistNode(id: model.id, look: colonistNodes.count)
                 node.position = tileMap.worldPosition(col: model.col, row: model.row)
                 addChild(node)
                 colonistNodes[model.id] = node
@@ -108,7 +108,7 @@ final class GameScene: SKScene {
                 let model = ColonistModel(id: UUID(), name: names[i], col: walkableCol, row: walkableRow)
                 gameState.colonists.append(model)
 
-                let node = ColonistNode(id: model.id)
+                let node = ColonistNode(id: model.id, look: colonistNodes.count)
                 node.position = tileMap.worldPosition(col: model.col, row: model.row)
                 addChild(node)
                 colonistNodes[model.id] = node
@@ -201,6 +201,7 @@ final class GameScene: SKScene {
         let deep = gameState.currentHour >= 22 || gameState.currentHour < 4
         nightOverlay.alpha = gameState.isNight ? (deep ? 0.3 : 0.16) : 0
         moveNodes()
+        AudioManager.shared.night(!gameState.isMenuBackdrop && gameState.isNight)
 
         let due = timeSystem.update(deltaTime: dt, gameState: gameState)
         guard due > 0 else { return }
@@ -208,11 +209,18 @@ final class GameScene: SKScene {
             timeSystem.advance(gameState)
             colonySystem.machineTick(gameState: gameState)
             jobSystem.tick(gameState: gameState)
+            let had = (gameState.resources[.materials] ?? 0, gameState.resources[.food] ?? 0)
             resourceSystem.tick(gameState: gameState, tileMap: tileMap)
-            colonySystem.recruitTick(gameState: gameState)
+            let joined = colonySystem.recruitTick(gameState: gameState)
+            if !gameState.isMenuBackdrop {   // the crew's own work makes a noise, the machines run quietly
+                if (gameState.resources[.materials] ?? 0) > had.0 { AudioManager.shared.play(.brick, volume: 0.5) }
+                if (gameState.resources[.food] ?? 0) > had.1 { AudioManager.shared.play(.food, volume: 0.5) }
+                if joined != nil { AudioManager.shared.play(.join) }
+            }
             if !gameState.victoryShown, ColonySystem.isVictory(gameState) {
                 gameState.victoryShown = true
                 gameState.isPaused = true
+                AudioManager.shared.play(.win)
                 gameState.log("THE STEAM CLOCK STANDS. Victory on day \(gameState.currentTick / ColonySystem.ticksPerDay + 1).")
             }
         }
@@ -241,7 +249,7 @@ final class GameScene: SKScene {
         for model in gameState.colonists {
             // New arrivals get a body the first frame they exist.
             let node = colonistNodes[model.id] ?? {
-                let n = ColonistNode(id: model.id)
+                let n = ColonistNode(id: model.id, look: colonistNodes.count)
                 n.position = tileMap.worldPosition(col: model.col, row: model.row)
                 addChild(n)
                 colonistNodes[model.id] = n
@@ -406,6 +414,7 @@ final class GameScene: SKScene {
             gs.clearPicked()
             if !again { gs.selectedColonistIds = [hit.id]; gs.selectedColonistId = hit.id }
             gs.selectedBuildingId = nil
+            AudioManager.shared.play(.tap)
             return
         }
         let building = gs.buildings.first { b in
@@ -421,10 +430,12 @@ final class GameScene: SKScene {
             if let first = sent.first {
                 ping(at: tileMap.worldPosition(col: pile.col, row: pile.row))
                 CoachLine.advance(gs, .ordered)
+                AudioManager.shared.play(.order)
                 let name = gs.colonists.first { $0.id == first }?.name.uppercased() ?? ""
                 gs.say(sent.count == 1 ? "\(name) IS ON IT" : "\(sent.count) ON IT")
             } else {
                 gs.say(crew.isEmpty ? "EVERYONE IS ALREADY HERE" : "NO WAY THERE")
+                AudioManager.shared.play(.deny)
             }
             gs.clearPicked()
             gs.selectedBuildingId = nil
@@ -438,6 +449,7 @@ final class GameScene: SKScene {
         guard !picked.isEmpty else { return }
         let moved = picked.filter { jobSystem.commandMove(colonistId: $0, destCol: t.col, destRow: t.row, gameState: gs, pathfinder: pathfinder) }
         if moved.isEmpty { gs.say("NO WAY THERE") } else { ping(at: tileMap.worldPosition(col: t.col, row: t.row)) }
+        AudioManager.shared.play(moved.isEmpty ? .deny : .order)
         gs.clearPicked()
     }
 
@@ -463,7 +475,7 @@ final class GameScene: SKScene {
         addChild(node)
         node.playPlaceAnimation()
         buildingNodes[model.id] = node
-        AudioManager.shared.buildingPlaced()
+        AudioManager.shared.play(.place)
         return true
     }
 
@@ -473,6 +485,7 @@ final class GameScene: SKScene {
         guard let at = buildSystem.snapSpot(type: type, col: col, row: row, tileMap: tileMap, gameState: gameState),
               placeBuilding(col: at.col, row: at.row) else {
             gameState.say(type == .drill ? "A DRILL GOES BESIDE A SUPPLY PILE" : "NO ROOM THERE. TRY THE STREET")
+            AudioManager.shared.play(.deny)
             return
         }
         CoachLine.advance(gameState, .built)
@@ -484,6 +497,7 @@ final class GameScene: SKScene {
         guard let id = gameState.selectedBuildingId else { return }
         buildSystem.demolish(id: id, tileMap: tileMap, gameState: gameState, pathfinder: pathfinder)
         buildingNodes.removeValue(forKey: id)?.removeFromParent()
+        AudioManager.shared.play(.remove)
         gameState.selectedBuildingId = nil
     }
 

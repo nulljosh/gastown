@@ -1,40 +1,68 @@
 import AVFoundation
-import AudioToolbox
 
-/// Plays short system sounds for key game events.
-/// Toggle via UserDefaults key "soundEnabled".
+/// The soundtrack and effects in web/audio (made by scripts/gen_audio.py), the same files the web game plays.
+/// Toggles: UserDefaults keys "soundEnabled" and "musicEnabled".
 @MainActor
 final class AudioManager {
     static let shared = AudioManager()
 
-    private var engine: AVAudioEngine?
-    private var playerNode: AVAudioPlayerNode?
-    private var mixer: AVAudioMixerNode?
+    enum Effect: String { case tap, order, brick, food, place, deny, remove, join, win }
 
-    private init() {}
+    private var effects: [Effect: AVAudioPlayer] = [:]
+    private var lastPlayed: [Effect: Date] = [:]
+    private var music: AVAudioPlayer?
+    private var track = "music_day"
+
+    private init() {
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)   // the silent switch wins, other music keeps playing
+        #endif
+    }
 
     var soundEnabled: Bool {
         get { UserDefaults.standard.object(forKey: "soundEnabled") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "soundEnabled") }
     }
 
-    // MARK: - Public API
-
-    func buildingPlaced() {
-        guard soundEnabled else { return }
-        // Short high click -- system sound 1104 (key press)
-        AudioServicesPlaySystemSound(1104)
+    var musicEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: "musicEnabled") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "musicEnabled"); startMusic() }
     }
 
-    func combatHit() {
+    func play(_ effect: Effect, volume: Float = 1) {
         guard soundEnabled else { return }
-        // Tock sound -- system sound 1105
-        AudioServicesPlaySystemSound(1105)
+        // Gathering is a steady knock, not a rattle.
+        let gap: TimeInterval = effect == .brick || effect == .food ? 0.42 : 0.04
+        guard Date().timeIntervalSince(lastPlayed[effect] ?? .distantPast) >= gap else { return }
+        lastPlayed[effect] = Date()
+        if effects[effect] == nil { effects[effect] = player(effect.rawValue) }
+        effects[effect]?.volume = volume * 0.7
+        effects[effect]?.currentTime = 0
+        effects[effect]?.play()
     }
 
-    func colonistDied() {
-        guard soundEnabled else { return }
-        // Low thud -- system sound 1073 (mail send whoosh, low)
-        AudioServicesPlaySystemSound(1073)
+    func night(_ isNight: Bool) {
+        let name = isNight ? "music_night" : "music_day"
+        guard name != track || music == nil else { return }
+        track = name
+        startMusic()
+    }
+
+    private func startMusic() {
+        music?.setVolume(0, fadeDuration: 1.5)
+        let old = music
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { old?.stop() }
+        music = nil
+        guard musicEnabled, let next = player(track) else { return }
+        next.numberOfLoops = -1
+        next.volume = 0
+        next.play()
+        next.setVolume(0.32, fadeDuration: 2)
+        music = next
+    }
+
+    private func player(_ name: String) -> AVAudioPlayer? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "mp3") else { return nil }
+        return try? AVAudioPlayer(contentsOf: url)
     }
 }

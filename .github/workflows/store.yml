@@ -1,0 +1,59 @@
+# The iPhone and Mac apps as the App Store wants them, built with the newest Xcode and not signed (artifact "store"),
+# plus iPhone and iPad store pictures (artifact "store-shots"). Certificates stay off GitHub: scripts/appstore.sh
+# signs the result on Joshua's Mac. Run by hand before a release.
+name: store
+on:
+  workflow_dispatch:
+  push:
+    branches: [store]
+permissions:
+  contents: read
+jobs:
+  store:
+    runs-on: macos-15-intel   # Apple silicon Macs often never start here
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" >> "$GITHUB_ENV"
+      - run: brew install --quiet xcodegen && xcodegen generate
+      - name: Archive both
+        run: |
+          mkdir -p out
+          for pair in iOS:Gastown-iOS macOS:Gastown; do
+            p=${pair%:*}
+            xcodebuild archive -quiet -project Gastown.xcodeproj -scheme "${pair#*:}" -configuration Release -destination "generic/platform=$p" -archivePath "build/$p.xcarchive" COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+            app=$(ls -d build/$p.xcarchive/Products/Applications/*.app)
+            ditto -c -k --keepParent "$app" "out/Gastown-$p.zip"
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: store, path: out }
+  pictures:
+    runs-on: macos-15-intel   # Apple silicon Macs often never start here
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" >> "$GITHUB_ENV"
+      - run: brew install --quiet xcodegen && xcodegen generate
+      - name: Photograph the game on an iPhone and an iPad
+        run: |
+          ipad=$(xcrun simctl list devicetypes | grep -o "iPad Pro 13-inch ([^)]*)" | tail -1)
+          xcrun simctl create store-ipad "$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print([d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if d["name"].startswith("iPad Pro 13-inch")][-1])')"
+          for d in "iPhone 17 Pro Max" store-ipad; do
+            name=${d// /-}
+            xcodebuild test -quiet -project Gastown.xcodeproj -scheme Gastown-iOS -destination "platform=iOS Simulator,name=$d" -only-testing:UITests/PaywallTests/testColonyScreens -resultBundlePath "$name.xcresult" CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep -E "error:|failed" build.log | sort -u | head -20; exit 1; }
+            xcrun xcresulttool export attachments --path "$name.xcresult" --output-path "shots/$name"
+          done
+      - name: Photograph the game on the Mac
+        run: |
+          xcodebuild build -quiet -project Gastown.xcodeproj -scheme Gastown -configuration Release -derivedDataPath dd CODE_SIGN_IDENTITY=- > mac.log 2>&1 || { grep error: mac.log | head -20; exit 1; }
+          app=$(ls -d dd/Build/Products/Release/*.app); name=$(basename "$app" .app); mkdir -p shots/mac
+          n=0; for args in "-colony" "-colony -beacon"; do
+            n=$((n+1)); open -n "$app" --args $args; sleep 6; open -a "$PWD/$app"; sleep 8
+            id=$(swift -e 'import CoreGraphics; let l = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as! [[String: Any]]; for w in l where (w["kCGWindowOwnerName"] as? String) == CommandLine.arguments.last && ((w["kCGWindowBounds"] as? [String: Double])?["Height"] ?? 0) > 400 { print(w["kCGWindowNumber"] as! Int); break }' "$name")
+            screencapture -x -o -l"$id" "shots/mac/$n.png" || screencapture -x "shots/mac/$n.png"
+            sips -g pixelWidth -g pixelHeight "shots/mac/$n.png"; pkill -x "$name"; sleep 2
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: store-shots, path: shots }

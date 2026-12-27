@@ -12,6 +12,7 @@ import { updateHUD, checkTutorialAdvance } from './hud.js';
 import { saveGame, loadGame, listSlots, rebuildGrid } from './save.js';
 import { tickParticles, spawnBuildDust, spawnAtTile } from './particles.js';
 import { initTheme } from './theme.js';
+import { initSound, play, night, prefs } from './sound.js';
 
 let selectedDifficulty = 'medium';
 let state = null;
@@ -28,6 +29,7 @@ let loopId = 0;
 
 function init() {
     initTheme();
+    initSound();
     canvas = document.getElementById('game');
     ctx = canvas.getContext('2d');
     minimapCanvas = document.getElementById('minimap');
@@ -90,6 +92,12 @@ function showMenu() {
     const toggle = which => { for (const k in panels) panels[k].hidden = k !== which || !panels[k].hidden; };
     document.getElementById('menu-load').onclick = () => toggle('load');
     document.getElementById('menu-settings').onclick = () => toggle('settings');
+    for (const key of ['music', 'sound']) {
+        const btn = document.getElementById(`menu-${key}`);
+        const show = () => { btn.textContent = `${key.toUpperCase()} ${prefs[key] ? 'ON' : 'OFF'}`; btn.classList.toggle('active', prefs[key]); };
+        btn.onclick = () => { prefs[key] = !prefs[key]; show(); };
+        show();
+    }
     document.getElementById('menu-new').onclick = () => {
         setDifficulty(selectedDifficulty);
         zoomIntoGame(null);
@@ -266,9 +274,15 @@ const hudCallbacks = {
 function simTick() {
     machineTick(state);
     jobTick(state);
+    const { materials, food } = state.resources;
     resourceTick(state);
+    if (!state.demoMode) {   // the crew's own work makes a noise, the machines run quietly
+        if (state.resources.materials > materials) play('brick', .5);
+        if (state.resources.food > food) play('food', .5);
+        night(state.isNight);
+    }
     const joined = recruitTick(state);
-    if (joined) say(`${joined.name.toUpperCase()} JOINED THE CREW`);
+    if (joined) { say(`${joined.name.toUpperCase()} JOINED THE CREW`); if (!state.demoMode) play('join'); }
     demoTick(state, grid, pathfinder);
     tickParticles();
 
@@ -276,6 +290,7 @@ function simTick() {
         state.victoryShown = true;
         state.isPaused = true;
         gameLog(state, 'THE STEAM CLOCK STANDS');
+        play('win');
     }
 
     if (!state.demoMode && state.autoSaveEnabled && state.currentTick > 0 && state.currentTick % 60 === 0 && state.lastSaveSlot) {
@@ -377,6 +392,7 @@ function selectEntity(wx, wy) {
         clearPicked();
         if (!again) { state.selectedColonistId = hit.id; state.selectedColonistIds = new Set([hit.id]); }
         state.selectedBuildingId = null;
+        play('tap');
         updateHUD(state, hudCallbacks);
         return;
     }
@@ -387,8 +403,9 @@ function selectEntity(wx, wy) {
         if (sent) {
             state._ping = { x: node.col * TILE_SIZE + 16, y: node.row * TILE_SIZE + 16 };
             checkTutorialAdvance(state, 'ordered');
+            play('order');
             say(sent === 1 ? `${crew[0].name} IS ON IT` : `${sent} ON IT`);
-        } else say(crew.length ? 'NO WAY THERE' : 'EVERYONE IS ALREADY HERE');
+        } else { say(crew.length ? 'NO WAY THERE' : 'EVERYONE IS ALREADY HERE'); play('deny'); }
         clearPicked();
         state.selectedBuildingId = null;
         updateHUD(state, hudCallbacks);
@@ -406,6 +423,7 @@ function selectEntity(wx, wy) {
         const moved = state.colonists.filter(c => picked.includes(c.id) && orderMove(c, col, row, pathfinder)).length;
         if (moved) state._ping = { x: col * TILE_SIZE + 16, y: row * TILE_SIZE + 16 };
         else say('NO WAY THERE');
+        play(moved ? 'order' : 'deny');
         clearPicked();
     }
     updateHUD(state, hudCallbacks);
@@ -436,11 +454,13 @@ function pickBuilding(type) {
         const short = Object.entries(bt.cost).filter(([res, amt]) => (state.resources[res] || 0) < amt)
             .map(([res, amt]) => `${amt - (state.resources[res] || 0)} MORE ${res.toUpperCase()}`).join(' AND ');
         say(`${bt.name.toUpperCase()} NEEDS ${short}`);
+        play('deny');
         return;
     } else {
         state.inputMode = 'build'; state.selectedBuildingType = type; state._ghost = null;
         clearPicked(); state.selectedBuildingId = null;
     }
+    play('tap');
     updateHUD(state, hudCallbacks);
 }
 
@@ -451,9 +471,11 @@ function handlePlace(col, row) {
     const model = at && placeBuilding(type, at.col, at.row, grid, state, pathfinder);
     if (!model) {
         say(type === 'drill' ? 'A DRILL GOES BESIDE A SUPPLY PILE' : 'NO ROOM THERE. TRY THE STREET');
+        play('deny');
         return;
     }
     const bt = BuildingType[type];
+    play('place');
     spawnBuildDust(at.col, at.row, bt.size[0], bt.size[1]);
     spawnAtTile(at.col, at.row, { text: bt.name.toUpperCase(), color: '#ffde5a', life: 36, size: 9 });
     checkTutorialAdvance(state, 'built');
@@ -464,6 +486,7 @@ function handlePlace(col, row) {
 function removeSelected() {
     if (!state.selectedBuildingId) return;
     demolishBuilding(state.selectedBuildingId, grid, state, pathfinder);
+    play('remove');
     state.selectedBuildingId = null;
     updateHUD(state, hudCallbacks);
 }

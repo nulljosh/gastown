@@ -1,5 +1,6 @@
 // HUD -- HTML overlay updates
 
+import { prefs } from './sound.js';
 import { ResourceTypes, BuildingType, BuildingTypes, selectedColonist } from './state.js';
 import { listSlots } from './save.js';
 
@@ -202,6 +203,21 @@ function updateSettings(state, callbacks) {
     title.className = 'hud-big-title';
     title.textContent = 'SETTINGS';
     panel.appendChild(title);
+    panel.appendChild(createHR());
+
+    for (const [key, name] of [['music', 'Music'], ['sound', 'Sound effects']]) {
+        const row = document.createElement('div');
+        row.className = 'save-row';
+        const label = document.createElement('span');
+        label.style.cssText = 'color:var(--text-1);font-size:12px';
+        label.textContent = name;
+        const btn = document.createElement('button');
+        btn.className = 'save-btn';
+        btn.textContent = prefs[key] ? 'ON' : 'OFF';
+        btn.onclick = e => { e.stopPropagation(); prefs[key] = !prefs[key]; btn.textContent = prefs[key] ? 'ON' : 'OFF'; };
+        row.append(label, btn);
+        panel.appendChild(row);
+    }
     panel.appendChild(createHR());
 
     const ctrlTitle = document.createElement('div');

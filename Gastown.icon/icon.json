@@ -29,11 +29,7 @@
       ],
       "lighting": "individual",
       "name": "Gastown",
-      "shadow": {
-        "kind": "neutral",
-        "opacity": 0.3
-      },
-      "specular": true,
+      "specular": false,
       "translucency": {
         "enabled": false,
         "value": 0

@@ -8,9 +8,9 @@ final class ColonistNode: SKSpriteNode {
     private let ring: SKShapeNode
     private let mark: SKSpriteNode
 
-    init(id: UUID) {
+    init(id: UUID, look: Int) {
         self.colonistId = id
-        self.look = Int(id.uuid.0) % 4   // four coats and toques, the same one for a colonist every launch
+        self.look = look % 4   // four coats and toques, by place in the crew, so people who arrive together differ
 
         // Yellow ring under the feet when picked.
         ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 12))

@@ -19,6 +19,8 @@ targets:
           - "AppiOS/**"
       - path: Resources
         buildPhase: resources
+      - path: web/audio
+        buildPhase: resources
       - path: Gastown.icon
     settings:
       PRODUCT_NAME: "Gastown"
@@ -44,6 +46,8 @@ targets:
           - "AppiOS/**"
       - path: Sources/AppiOS
       - path: Resources
+        buildPhase: resources
+      - path: web/audio
         buildPhase: resources
       - path: Gastown.icon
     settings:

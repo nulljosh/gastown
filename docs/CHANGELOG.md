@@ -4,6 +4,8 @@
 
 The game is the same size and a lot easier to play. Nothing was cut from the rules.
 
+- An original soundtrack (day and night) and sound effects, with Music and Sound effects switches.
+- The crew who start together wear four different coats.
 - **One tap sends the crew.** Tap a supply pile and everyone who is free walks over and works it. If everyone is busy, the nearest one comes. You can still tap one person first to send only them.
 - **Build cards.** The four buildings sit at the bottom of the screen all the time. Tap a card, then the street. The building lands on the nearest spot that fits, and a drill lands beside the nearest pile. A dim card says what it still needs.
 - **Crews you can count.** People standing on one square fan out around it, so four no longer look like one and the pile under them stays in sight.

@@ -87,6 +87,17 @@ struct SettingsView: View {
                 #endif
 
                 Toggle(isOn: Binding(
+                    get: { gameState.musicEnabled },
+                    set: { gameState.musicEnabled = $0 }
+                )) {
+                    Text("Music")
+                        .font(.gastown(size: 13))
+                        .foregroundStyle(Theme.text1)
+                }
+                .toggleStyle(.switch)
+                .tint(Theme.accent)
+
+                Toggle(isOn: Binding(
                     get: { gameState.soundEnabled },
                     set: { gameState.soundEnabled = $0 }
                 )) {

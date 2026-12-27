@@ -1,0 +1,14 @@
+[
+ {"id": "hi", "take": 1, "say": "[warmly] Okay, hi. So this is my first day in Gastown, and, um, it's raining. I've got four people, and a clock that doesn't work."},
+ {"id": "marks", "take": 1, "say": "See the little yellow marks? That means they're waiting on me. No pressure."},
+ {"id": "tap", "take": 1, "say": "So I tap the bricks, and... oh, they all just go. Nice."},
+ {"id": "bricks", "take": 2, "say": "The bricks are adding up. That's most of the job, honestly. I tap a thing, people walk to it."},
+ {"id": "generator", "take": 2, "say": "Now a generator. Tap the card, then the street. It just sits there making power."},
+ {"id": "drill", "take": 3, "say": "And a drill, right beside the pile. [pleased] That one digs all by itself, so my crew can go and do something else."},
+ {"id": "one", "take": 3, "say": "If I only want one person, I tap them first. You, go get apples. Thank you."},
+ {"id": "shelter", "take": 4, "say": "Shelter next. A spare bed and some food, and somebody new turns up tomorrow."},
+ {"id": "grow", "take": 4, "say": "From here it's more of everything. More drills, more power, more hands."},
+ {"id": "bar", "take": 4, "say": "[quietly] That bar at the top is the clock. Watch it creep."},
+ {"id": "ready", "take": 5, "say": "Okay. Enough bricks, enough power. Moment of truth."},
+ {"id": "won", "take": 5, "say": "[laughs] There it is! The Steam Clock. I built that. Well, they built that."}
+]

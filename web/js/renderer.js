@@ -31,7 +31,7 @@ function blockSprite(grid, c, r, built) {
     return `tile_roof_${k}${h % 9 === 0 ? '_d' : ''}`;
 }
 export const hasLamp = (grid, c, r) => grid[r][c] === 1 && hash(c, r) % 13 === 0;
-export const crewLook = c => (c._look ??= [...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 4);
+export const crewLook = c => (c._look ??= (parseInt(c.id, 10) || 0) % 4);   // ids count up, so people who arrive together differ
 
 // Render tick for walk animation
 let renderTick = 0;

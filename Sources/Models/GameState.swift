@@ -57,6 +57,9 @@ final class GameState {
     var soundEnabled: Bool = AudioManager.shared.soundEnabled {
         didSet { AudioManager.shared.soundEnabled = soundEnabled }
     }
+    var musicEnabled: Bool = AudioManager.shared.musicEnabled {
+        didSet { AudioManager.shared.musicEnabled = musicEnabled }
+    }
 
     var selectedColonist: ColonistModel? {
         guard let id = selectedColonistId else { return nil }
