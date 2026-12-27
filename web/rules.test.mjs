@@ -48,3 +48,36 @@ test('the Beacon is the win', () => {
     s.buildings.push({ id: 'x', type: 'beacon', col: 0, row: 0 });
     assert.ok(checkVictory(s));
 });
+
+// One tap orders, and buildings that land where they fit. Same rules as JobSystem.crew and BuildSystem.snapSpot.
+import { crewFor, orderGather, snapSpot, clockProgress } from './js/systems.js';
+
+test('a tap sends every free hand, then the nearest busy one', () => {
+    const s = createGameState(); const g = grid(); const pf = new Pathfinder(); pf.buildGraph(g);
+    const bricks = node(8, 8), food = node(2, 9, 'food');
+    s.resourceNodes = [bricks, food];
+    for (let i = 0; i < 3; i++) s.colonists.push(createColonist('C' + i, 2 + i, 2));
+    const first = crewFor(s, bricks);
+    assert.equal(first.length, 3);
+    for (const c of first) assert.ok(orderGather(c, bricks, pf));
+    assert.equal(crewFor(s, bricks).length, 0, 'nobody left to send to the same pile');
+    assert.deepEqual(crewFor(s, food).map(c => c.name), ['C0'], 'all busy: the nearest one switches');
+    assert.deepEqual(crewFor(s, food, [s.colonists[2].id]).map(c => c.name), ['C2'], 'a picked one goes alone');
+});
+
+test('a building snaps to the nearest spot, a drill to a pile', () => {
+    const s = createGameState(); const g = grid();
+    g[5][5] = TileType.building;
+    s.resources.materials = 100; s.resources.power = 10;
+    s.resourceNodes = [node(12, 12)];
+    const spot = snapSpot('generator', 5, 5, g, s);
+    assert.ok(spot && canPlace('generator', spot.col, spot.row, g, s), 'a tap on a roof still finds the street beside it');
+    const drill = snapSpot('drill', 13, 13, g, s);
+    assert.equal(Math.abs(drill.col - 12) + Math.abs(drill.row - 12), 1, 'beside the pile, never on it');
+    assert.equal(snapSpot('drill', 2, 2, g, s), null, 'no pile nearby');
+});
+
+test('clock progress is the lesser of its two costs', () => {
+    const s = createGameState(); s.resources.materials = 8000; s.resources.power = 250;
+    assert.equal(clockProgress(s), 0.25);
+});

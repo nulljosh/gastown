@@ -1,0 +1,187 @@
+// The trailer and the let's play, played with the same taps a player makes. scripts/film.sh asks for one
+// frame at a time (window._film.step()), so every recording comes out the same. 24 frames a second;
+// the game ticks four times a second, so real speed is one tick every six frames.
+import { TILE_SIZE } from './world.js';
+import { BuildingType } from './state.js';
+import { canAfford, bedCount } from './systems.js';
+
+const T = TILE_SIZE, REAL = 1 / 6;
+
+export function makeFilm(api, which) {
+    const { state, camera, canvas } = api;
+    const count = t => state.buildings.filter(b => b.type === t).length;
+    const dist = (a, b) => Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
+    const home = { col: state.colonists[1].col, row: state.colonists[1].row };
+
+    // What the film adds to the page: a caption, a finger, and an end card. The hint line is the film's caption.
+    const css = document.createElement('style');
+    css.textContent = `
+        #hud .hint, #minimap-container { display:none !important; }
+        .film-cap { position:fixed; left:50%; top:118px; transform:translateX(-50%); z-index:60; max-width:80vw; padding:12px 22px;
+            background:#ffde5a; color:#0a0c1c; border:3px solid #0a0c1c; border-radius:14px; box-shadow:0 5px 0 #0a0c1c;
+            font:700 26px/1.2 'Gastown Sans',sans-serif; letter-spacing:.04em; text-align:center; white-space:pre-line; }
+        .film-cap:empty { display:none; }
+        .film-tap { position:fixed; z-index:61; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%;
+            border:5px solid #fff; background:rgba(255,255,255,.35); box-shadow:0 0 0 3px #0a0c1c; pointer-events:none; }
+        .film-end { position:fixed; inset:0; z-index:70; display:grid; place-content:center; gap:18px; text-align:center;
+            background:rgba(10,12,28,.82); color:#f0f6ff; font:700 30px/1.2 'Gastown Sans',sans-serif; letter-spacing:.05em; }
+        .film-end b { font-size:92px; line-height:1; color:#ffde5a; letter-spacing:.03em; }
+        .film-end img { height:168px; margin:0 auto; image-rendering:pixelated; }
+        .film-end small { font-size:24px; color:#acbad8; }`;
+    document.head.append(css);
+    const capEl = document.createElement('div'); capEl.className = 'film-cap';
+    const tapEl = document.createElement('div'); tapEl.className = 'film-tap'; tapEl.hidden = true;
+    document.body.append(capEl, tapEl);
+    const cap = text => { capEl.textContent = text || ''; };
+
+    let tapLife = 0;
+    const finger = (x, y) => { tapEl.style.left = x + 'px'; tapEl.style.top = y + 'px'; tapEl.hidden = false; tapLife = 9; };
+    const screenOf = (col, row) => {
+        const k = canvas.clientWidth / canvas.width, p = camera.worldToScreen(col * T + T / 2, row * T + T / 2, canvas);
+        return [p.x * k, p.y * k];
+    };
+
+    // The player's three moves.
+    const tap = (col, row) => { finger(...screenOf(col, row)); api.tap(col, row); };
+    const card = type => {
+        const r = document.querySelector(`#hud .card[data-type="${type}"]`).getBoundingClientRect();
+        finger(r.left + r.width / 2, r.top + r.height / 2);
+        api.pick(type);
+    };
+    const place = (col, row) => { finger(...screenOf(col, row)); api.place(col, row); };
+
+    const look = { x: camera.x, y: camera.y, zoom: camera.zoom };
+    const pan = (col, row, zoom) => { look.x = col * T + T / 2; look.y = row * T + T / 2; if (zoom) look.zoom = zoom; };
+    const cut = (col, row, zoom) => { pan(col, row, zoom); camera.x = look.x; camera.y = look.y; camera.zoom = look.zoom; };
+
+    let owed = 0;
+    function* run(frames, speed = REAL) {
+        for (let i = 0; i < frames; i++) {
+            owed += speed; const n = Math.floor(owed); owed -= n;
+            api.tick(n);
+            camera.x += (look.x - camera.x) * 0.08; camera.y += (look.y - camera.y) * 0.08; camera.zoom += (look.zoom - camera.zoom) * 0.08;
+            if (tapLife > 0 && --tapLife === 0) tapEl.hidden = true;
+            yield;
+        }
+    }
+
+    const pile = (type, from = home) => state.resourceNodes.filter(n => n.type === type && n.remaining > 0).sort((a, b) => dist(a, from) - dist(b, from))[0];
+    const free = () => state.colonists.filter(c => c.job === 'idle' && c.pathIndex >= c.pathCols.length);
+
+    // A sensible player: beds when the crew is full, a generator for every drill, drills on the nearest bricks,
+    // free hands to whatever is short. Only ever through taps.
+    let spot = 0;
+    const street = () => { const ring = [[-3, 3], [3, 3], [-3, -3], [3, -3], [0, 5], [-6, 0], [6, 0], [0, -5], [-6, 4], [6, 4], [-6, -4], [6, -4]]; const [c, r] = ring[spot++ % ring.length]; return [home.col + c, home.row + r]; };
+    function build(type, at) {
+        if (!canAfford(type, state)) return false;
+        const before = state.buildings.length;
+        card(type);
+        if (state.inputMode !== 'build') return false;
+        place(...at);
+        if (state.buildings.length === before) { api.pick(type); return false; }
+        return true;
+    }
+    function drillSpot() {
+        const open = state.resourceNodes.filter(n => n.type === 'materials' && !state.buildings.some(b => b.type === 'drill' && dist(b, n) <= 1)).sort((a, b) => dist(a, home) - dist(b, home))[0];
+        return open && [open.col, open.row];
+    }
+    function think() {
+        const R = state.resources;
+        if (canAfford('beacon', state)) return build('beacon', [home.col, home.row + 3]);
+        if (state.colonists.length >= bedCount(state) && R.materials >= 10) build('shelter', street());
+        else if (count('generator') <= count('drill') && R.materials >= 15) build('generator', street());
+        else if (R.materials >= 12 && R.power >= 2) { const at = drillSpot(); if (at) build('drill', at); }
+        if (free().length) {
+            const want = R.food < 20 ? 'food' : 'materials';
+            const n = pile(want, free()[0]) || pile('materials', free()[0]);
+            if (n) tap(n.col, n.row);
+        }
+    }
+    function* play(until, speed, most, every = 60) {
+        let last = state.currentTick;
+        for (let i = 0; i < most && !until(); i++) {
+            if (state.currentTick - last >= every) { last = state.currentTick; think(); }
+            yield* run(1, speed);
+        }
+    }
+
+    function* ending(lines) {
+        const end = document.createElement('div'); end.className = 'film-end';
+        const img = document.createElement('img'); img.src = 'sprites/beacon.png';
+        const b = document.createElement('b'); b.textContent = 'GASTOWN';
+        const s = document.createElement('span'); s.textContent = lines[0];
+        const u = document.createElement('small'); u.textContent = lines[1];
+        end.append(img, b, s, u); document.body.append(end);
+        tapEl.hidden = true; cap('');
+        for (let i = 0; i < 96; i++) yield;
+    }
+
+    const won = () => state.victoryShown;
+    const bricks = pile('materials'), apples = pile('food');
+
+    function* letsplay() {
+        cut(home.col, home.row, 0.62);
+        cap('FOUR PEOPLE. ONE WET STREET.'); yield* run(60);
+        cap('THE YELLOW MARKS MEAN\nTHEY ARE WAITING FOR YOU.'); yield* run(72);
+        cap('TAP A PILE OF BRICKS.'); yield* run(30);
+        tap(bricks.col, bricks.row); yield* run(40);
+        cap('EVERYONE FREE GOES TO WORK.'); pan(bricks.col, bricks.row); yield* run(120);
+        cap('BRICKS COME IN AT THE TOP.'); yield* run(96, 0.5);
+        cap('A GENERATOR MAKES POWER.\nTAP THE CARD, THEN THE STREET.'); pan(home.col, home.row); yield* run(60);
+        card('generator'); yield* run(30);
+        place(home.col + 3, home.row + 3); spot = 2; yield* run(84);
+        cap('NOW A DRILL BESIDE THE BRICKS.'); yield* play(() => canAfford('drill', state), 1, 400, 9999);
+        pan(bricks.col, bricks.row); yield* run(30);
+        card('drill'); yield* run(30);
+        place(bricks.col, bricks.row); yield* run(72);
+        cap('THE DRILL MINES BY ITSELF.\nSO THE CREW CAN MOVE ON.'); yield* run(96, 0.5);
+        if (apples) {
+            cap('TAP ONE PERSON, THEN THE APPLES.'); pan(apples.col, apples.row, 0.75); yield* run(48);
+            const c = [...state.colonists].sort((a, b) => dist(a, apples) - dist(b, apples))[0];
+            finger(...screenOf(c.col, c.row)); api.tapCrew(c); yield* run(30);
+            tap(apples.col, apples.row); yield* run(96);
+        }
+        cap('A SHELTER ADDS FOUR BEDS.\nA BED AND TEN FOOD BRING SOMEONE NEW.'); pan(home.col, home.row, 0.75);
+        yield* play(() => canAfford('shelter', state), 1, 300, 9999);
+        card('shelter'); yield* run(30);
+        place(home.col - 3, home.row + 3); spot = 1; yield* run(96);
+        cap('THAT IS THE WHOLE GAME.\nNOW WATCH IT GROW.'); pan(home.col, home.row, 1.15); yield* run(72);
+        cap('MORE DRILLS. MORE POWER. MORE HANDS.'); yield* play(() => state.colonists.length >= 8, 4, 500);
+        cap(''); yield* play(() => state.resources.materials >= 4000, 6, 700);
+        cap('THE BAR AT THE TOP FILLS.'); yield* play(() => canAfford('beacon', state), 6, 900);
+        cap('ENOUGH FOR THE STEAM CLOCK.'); pan(home.col, home.row + 3, 0.6); yield* run(72);
+        think(); yield* run(20);
+        cap(''); yield* run(120, 0);
+        yield* ending(['PLAY IT FREE, RIGHT NOW.', 'GASTOWN.JAYBULB.COM']);
+    }
+
+    function* trailer() {
+        cut(home.col, home.row, 0.5);
+        api.tick(200);   // open at night, lamps on
+        cap('VANCOUVER. IT IS RAINING.'); yield* run(66);
+        cap('THE STEAM CLOCK HAS STOPPED.'); cut(home.col, home.row, 0.7); yield* run(60);
+        cap('ONE TAP SENDS YOUR CREW.'); cut(bricks.col, bricks.row + 1, 0.55); yield* run(18);
+        tap(bricks.col, bricks.row); yield* run(78, 0.4);
+        build('generator', [home.col + 3, home.row + 3]); spot = 2;
+        yield* play(() => canAfford('drill', state), 6, 200, 9999);
+        cap('MACHINES WORK ALONE.'); cut(bricks.col, bricks.row, 0.55); yield* run(18);
+        card('drill'); yield* run(16); place(bricks.col, bricks.row); yield* run(62, 0.4);
+        cap('BEDS BRING MORE HANDS.'); cut(home.col, home.row, 0.9);
+        yield* play(() => state.colonists.length >= 7, 5, 110);
+        cap('BUILD A STREET THAT RUNS ITSELF.'); pan(home.col, home.row, 1.25);
+        yield* play(() => state.resources.materials >= 3000, 8, 130);
+        cap('NO TIMER. NOBODY GETS HURT.'); cut(bricks.col - 2, bricks.row + 2, 0.8);
+        yield* play(() => false, 8, 80);
+        cap(''); yield* play(() => canAfford('beacon', state), 40, 400);
+        cap('RAISE THE STEAM CLOCK.'); cut(home.col, home.row + 3, 0.6); yield* run(40);
+        think(); yield* run(110, 0);
+        yield* ending(['FREE IN YOUR BROWSER. ON IPHONE AND MAC.', 'GASTOWN.JAYBULB.COM']);
+    }
+
+    const film = (which === 'trailer' ? trailer : letsplay)();
+    api.draw();
+    return {
+        step() { const r = film.next(); api.draw(); return !r.done; },
+        get tick() { return state.currentTick; },
+    };
+}

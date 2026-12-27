@@ -1,6 +1,6 @@
 # gastown
 
-Gastown. v1.1.0 live, 2.0.0 in progress. macOS + iOS colony game set in Vancouver, fully player-controlled (no autoplay). 2.0 is the simplification: a swarm you command, machines that run themselves, one goal (raise the Gastown Steam Clock, internal id `beacon`). Live at `https://gastown.jaybulb.com`, web app at `/app`. License Apache 2.0.
+Gastown. 2.2.0 (2026-12-27): one tap sends the crew, build cards, new art. macOS + iOS colony game set in Vancouver, fully player-controlled (no autoplay). 2.0 is the simplification: a swarm you command, machines that run themselves, one goal (raise the Gastown Steam Clock, internal id `beacon`). Live at `https://gastown.jaybulb.com`, web app at `/app`. License Apache 2.0.
 
 ## The loop
 
@@ -19,10 +19,15 @@ Live /loop on gastown: fix the game, QA until it works. See `docs/LOOP-HANDOFF.m
 
 `Sources/HUD/AppPro.swift` is the same file in every app; `GastownPro.swift` has this app's words and the bar over the title screen. Maps are `CityMap` in `WorldGenerator.swift`: a new one changes water and supplies, never rules, and `scripts/playthrough.sh` must win on all of them. Only Gastown exists on the web. Keep `UITests/Gastown.storekit` the same as App Store Connect. Money: `docs/MONEY.md`.
 
+## Controls (2.2.0)
+
+A tap on a pile is the order (`crewFor` / `JobSystem.crew(for:)` say who answers). Build cards are always on screen; placement snaps (`snapSpot`). No demolish mode, no build menu, no modal tutorial: one help line. How to play is `docs/RULES.md`; keep it true.
+
 ## Landing
 
-- No embedded game on the landing (Joshua, 2026-10-21): the hero film plus "Play now" (`/app`) and the App Store badge (`landing/app-store.svg`, Apple's official file). This overrides the labs "real app on the page" rule for this repo.
-- Re-record `landing/hero.mp4` with the headless frame capture in docs/LOOP-HANDOFF.md whenever the map or sprites change.
+- The game fills the first screen (an iframe of `/app`), then the trailer and the let's play, like Ho Ho Horde (Joshua, 2026-12-27; replaces the 2026-10-21 "no embedded game" rule).
+- `sh scripts/film.sh` records `landing/film/trailer.mp4` and `letsplay.mp4` from `web/js/film.js` with no window. Record again whenever the map, sprites or HUD change.
+- Sprites: `uv run --with pillow python3 scripts/gen_sprites.py`. The art is our own; Ho Ho Horde was the inspiration, never the source.
 
 ## Structure
 
@@ -61,4 +66,4 @@ xcodegen generate && open Gastown.xcodeproj
 
 ## Open
 - Define concrete next steps to ship the game
-- Tutorial and onboarding polish
+- Native 2.2.0 has only been checked on GitHub's Macs, never by hand

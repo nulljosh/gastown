@@ -27,6 +27,15 @@ final class ColonySystem {
         gs.resourceNodes.first { abs($0.col - col) + abs($0.row - row) <= drillReach }
     }
 
+    static func beds(_ gs: GameState) -> Int {
+        min(maxColonists, baseBeds + bedsPerShelter * gs.buildings.filter { $0.type == .shelter }.count)
+    }
+
+    /// How close the Steam Clock is, 0 to 1: the lesser of the two things it costs.
+    static func clockProgress(_ gs: GameState) -> Double {
+        BuildingType.beacon.cost.map { min(1, Double(gs.resources[$0.key] ?? 0) / Double($0.value)) }.min() ?? 0
+    }
+
     /// Once a day a survivor walks in if there is a free bed and 10 food. Arrives idle; no auto-assign.
     @discardableResult
     func recruitTick(gameState gs: GameState) -> ColonistModel? {
@@ -39,6 +48,7 @@ final class ColonySystem {
         let c = ColonistModel(id: UUID(), name: name, col: host.col, row: host.row)
         gs.colonists.append(c)
         gs.log("\(name) arrives, looking for work")
+        if !gs.isMenuBackdrop { gs.say("\(name.uppercased()) JOINED THE CREW") }
         return c
     }
 

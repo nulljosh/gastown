@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.2.0 (2026-12-27)
+
+The game is the same size and a lot easier to play. Nothing was cut from the rules.
+
+- **One tap sends the crew.** Tap a supply pile and everyone who is free walks over and works it. If everyone is busy, the nearest one comes. You can still tap one person first to send only them.
+- **Build cards.** The four buildings sit at the bottom of the screen all the time. Tap a card, then the street. The building lands on the nearest spot that fits, and a drill lands beside the nearest pile. A dim card says what it still needs.
+- **Remove.** Tap a building of yours to see what it does and remove it. Demolish mode and the B key are gone.
+- **A goal you can see.** A bar across the top shows how close the Steam Clock is.
+- **FREE.** A yellow chip counts the people waiting for an order and jumps to one. They also carry a yellow mark over their heads.
+- **One line of help.** The ten-step tutorial is now a single line that changes after your first order and your first two buildings.
+- **A sure start.** Every new colony has a pile of bricks and a crate of food within a few steps.
+- **New art.** Every sprite is redrawn: a brighter night, cobbled streets, coloured blocks with lit windows, street lamps, a crew of four looks in toques, and a bronze Steam Clock.
+- **Native fixes.** People now walk smoothly instead of jumping a tile at a time, and new recruits show up on the map.
+- **Site.** The game fills the first screen of gastown.jaybulb.com, with a new trailer and a let's play under it. `scripts/film.sh` records both from the web game.
+- **Docs.** [RULES.md](RULES.md) is how to play, on one page.
+
 ## Unreleased (2026-10-21)
 
 Still version 1.1.0. No version bump yet.

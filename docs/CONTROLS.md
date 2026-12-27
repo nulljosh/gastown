@@ -1,41 +1,36 @@
 # Controls
 
-How to play Gastown on iPhone, iPad and Mac. These match the input code in
-`Sources/Game/Input/InputHandler.swift` and the Controls list in Settings.
+Every tap, click and key in Gastown. These match `Sources/Game/Input/InputHandler.swift`, `web/js/input.js`
+and the Controls list in Settings. For how the game itself works, see [RULES.md](RULES.md).
 
-## Touch (iPhone and iPad)
+## Touch (iPhone, iPad, and phones in the browser)
 
 | Gesture | Action |
 |---------|--------|
+| Tap a supply pile | Send the crew: the ones you picked, or else everyone free, or else the nearest one working somewhere else |
+| Tap a person | Pick that person. Tap a pile or the street next and only they go |
+| Tap a build card, then the street | Build it. It lands on the nearest spot that fits, and a drill lands beside the nearest pile |
+| Tap one of your buildings | Shows what it does, with a REMOVE button |
+| Tap FREE | Jump to someone who is waiting for an order |
 | Drag | Pan the camera |
 | Pinch | Zoom in and out |
-| Tap | Select a colonist or building, or place the building you picked |
-| Tap a colonist, then tap a tile | Move the selected colonist there |
 
-## Keyboard and mouse (Mac)
+## Keyboard and mouse (Mac and browser)
 
 | Input | Action |
 |-------|--------|
-| W A S D or arrow keys | Pan the camera (hold to keep moving) |
+| Click | The same as a tap above |
+| Drag over empty ground | Pick several people with a box (a drag under 6 pt is a click) |
+| W A S D or arrow keys | Pan the camera |
 | Scroll wheel | Zoom in and out |
-| Click | Select, place, or demolish, depending on the current mode |
-| Click a colonist, then click the ground | Move that colonist |
-| Click a colonist, then click a resource | Send that colonist to gather it |
-| Drag over empty ground | Box-select several colonists (a drag under 6 pt is a click) |
-| Settings, then Full screen | Full screen on or off. The window also resizes |
-| B | Open or close the build menu |
-| 1 to 4 | Pick a building to place (1 shelter, 2 generator, 3 drill, 4 Steam Clock) |
-| X | Toggle demolish mode, then click a building to remove it |
+| 1 to 4 | Pick a build card (1 shelter, 2 generator, 3 drill, 4 Steam Clock). Press it again to put it back |
+| X or Delete | Remove the building you have picked |
 | Space | Pause or resume |
 | Cmd+S | Save |
-| Esc | Clear the selection, or leave build or demolish mode, or open Settings |
+| Esc | Put down the card, or clear your picks, or open Settings |
 
-Esc works in steps. If a colonist is selected, the first Esc deselects them. If you
-are in build or demolish mode, the next Esc returns to normal. Otherwise Esc opens
-Settings and pauses the game.
+## Notes
 
-## Mode notes
-
-- Build mode: after you pick a building, each tap places one. Press B or Esc to stop.
-- Demolish mode: press X, then click or tap a building to remove it. Press X again to stop.
-- Colonists only move or gather when you tell them to. Select one, then tap where it should go.
+- A card that is dim tells you what it still needs when you tap it.
+- After each order your picks clear, so the next tap on a pile sends whoever is free.
+- People only move or work when you tell them to. Machines are the only thing that works alone.

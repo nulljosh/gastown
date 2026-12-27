@@ -4,73 +4,35 @@ import { TILE_SIZE, TileColors, GRID_SIZE } from './world.js';
 import { BuildingType } from './state.js';
 import { renderParticles } from './particles.js';
 
-const GAP = 1;
-const TILE_R = 4;
-
-// Sprites come from scripts/gen_sprites.py: the same noir pixel art the native app ships, at 2x.
+// Sprites come from scripts/gen_sprites.py: the same pixel art the native app ships, at 2x.
 // Nothing draws until its image has loaded.
 const TILE_SPRITE = ['tile_road', 'tile_sidewalk', 'tile_building', 'tile_billboard', 'tile_subway', 'tile_sewer', 'tile_empty'];
+const NAMES = [...TILE_SPRITE, 'lamp', 'light_pool', 'shelter', 'generator', 'drill', 'beacon', 'res_food', 'res_materials', 'res_power'];
+for (let k = 0; k < 4; k++) NAMES.push(`tile_roof_${k}`, `tile_roof_${k}_d`, `tile_wall_${k}`, `tile_wall_${k}_b`, `colonist_${k}_idle`, `colonist_${k}_walk1`, `colonist_${k}_walk2`);
 const sprites = {};
-for (const n of [...TILE_SPRITE, 'colonist_idle', 'colonist_walk1', 'colonist_walk2', 'shelter', 'generator', 'drill', 'beacon', 'res_food', 'res_materials', 'res_power']) {
+for (const n of NAMES) {
     const im = new Image();
     im.src = `sprites/${n}.png`;
     sprites[n] = im;
 }
 const sprite = n => (sprites[n]?.complete && sprites[n].naturalWidth > 0 ? sprites[n] : null);
 
-// Canvas can't read CSS custom properties. Neutral "ink" (labels, washes, tile
-// detail) has to flip with the theme or it vanishes; saturated status colors don't.
-const INK_DARK = {
-    label:       'rgba(255,255,255,0.85)',
-    labelSoft:   'rgba(255,255,255,0.7)',
-    labelStrong: 'rgba(255,255,255,0.9)',
-    wash:        'rgba(255,255,255,0.3)',
-    washSoft:    'rgba(255,255,255,0.2)',
-    track:       'rgba(255,255,255,0.1)',
-    detail:      'rgba(255,255,255,0.06)',
-    crack:       'rgba(255,255,255,0.05)',
-    tile:        '#0a0a0c',
-};
-const INK_LIGHT = {
-    label:       'rgba(0,0,0,0.80)',
-    labelSoft:   'rgba(0,0,0,0.62)',
-    labelStrong: 'rgba(0,0,0,0.85)',
-    wash:        'rgba(0,0,0,0.22)',
-    washSoft:    'rgba(0,0,0,0.14)',
-    track:       'rgba(0,0,0,0.10)',
-    detail:      'rgba(0,0,0,0.07)',
-    crack:       'rgba(0,0,0,0.08)',
-    tile:        '#ececee',
-};
-let INK = INK_DARK;
+export function setRenderTheme() {}   // the city is one look, day or night; kept for theme.js
 
-export function setRenderTheme(theme) {
-    INK = theme === 'light' ? INK_LIGHT : INK_DARK;
+const hash = (c, r) => (Math.imul(c, 73856093) ^ Math.imul(r, 19349663)) >>> 0;
+const B = 2, BB = 3; // TileType.building, billboard
+const isBlock = t => t === B || t === BB;
+
+// A city block is one colour. Its bottom row shows the street front, with the lights on in most windows.
+function blockSprite(grid, c, r, built) {
+    const k = hash(Math.floor(c / 16) + 3, Math.floor(r / 12) + 7) % 4, h = hash(c, r);
+    const below = grid[r + 1]?.[c];
+    if (below !== undefined && (!isBlock(below) || built.has((r + 1) * GRID_SIZE + c))) return `tile_wall_${k}${h % 3 === 0 ? '_b' : ''}`;
+    return `tile_roof_${k}${h % 9 === 0 ? '_d' : ''}`;
 }
+export const hasLamp = (grid, c, r) => grid[r][c] === 1 && hash(c, r) % 13 === 0;
+export const crewLook = c => (c._look ??= [...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 4);
 
-const JOB_COLORS = { idle: '#8e8e93', gather: '#30d158' };
-
-const RESOURCE_COLORS = {
-    food: '#30d158',
-    power: '#ffd60a',
-    materials: '#ff9f0a',
-};
-
-function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
-}
-
-// Tile sprites with terrain variation (4 brightness variants per type)
 // Render tick for walk animation
 let renderTick = 0;
 
@@ -80,158 +42,148 @@ export function renderWorld(ctx, canvas, camera, grid, state) {
     camera.applyTransform(ctx, canvas);
 
     const bounds = camera.visibleBounds(canvas);
-
+    const T = TILE_SIZE;
     ctx.imageSmoothingEnabled = false; // pixel art
+
+    // The ground under what the player built is street, not roof.
+    const built = new Set();
+    for (const b of state.buildings) {
+        const [w, h] = BuildingType[b.type].size;
+        for (let r = b.row; r < b.row + h; r++) for (let c = b.col; c < b.col + w; c++) built.add(r * GRID_SIZE + c);
+    }
 
     // Tiles
     for (let r = bounds.minRow; r <= bounds.maxRow; r++) {
         for (let c = bounds.minCol; c <= bounds.maxCol; c++) {
-            const im = sprite(TILE_SPRITE[grid[r][c]]);
-            if (im) ctx.drawImage(im, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+            const t = grid[r][c];
+            const name = built.has(r * GRID_SIZE + c) ? 'tile_sidewalk' : t === B ? blockSprite(grid, c, r, built) : TILE_SPRITE[t];
+            const im = sprite(name);
+            if (im) ctx.drawImage(im, c * T, r * T, T, T);
         }
     }
 
-    // Time-based colored lighting
-    const hour = state.currentHour;
-    let lightColor = null;
-    if (hour >= 6 && hour < 8) lightColor = 'rgba(255, 180, 80, 0.1)'; // dawn
-    else if (hour >= 18 && hour < 20) lightColor = 'rgba(255, 120, 40, 0.15)'; // sunset
-    else if (hour >= 20 || hour < 6) lightColor = 'rgba(10, 10, 60, 0.3)'; // night
-    if (lightColor) {
-        ctx.fillStyle = lightColor;
-        ctx.fillRect(bounds.minCol * TILE_SIZE, bounds.minRow * TILE_SIZE,
-            (bounds.maxCol - bounds.minCol + 1) * TILE_SIZE,
-            (bounds.maxRow - bounds.minRow + 1) * TILE_SIZE);
+    // Lamp light pools on the street, brighter after dark
+    const pool = sprite('light_pool'), post = sprite('lamp');
+    const lamps = [];
+    for (let r = Math.max(0, bounds.minRow - 3); r <= Math.min(GRID_SIZE - 1, bounds.maxRow + 3); r++) {
+        for (let c = Math.max(0, bounds.minCol - 3); c <= Math.min(GRID_SIZE - 1, bounds.maxCol + 3); c++) {
+            if (hasLamp(grid, c, r)) lamps.push([c, r]);
+        }
     }
+    if (pool) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = state.isNight ? 0.8 : 0.45;
+        for (const [c, r] of lamps) ctx.drawImage(pool, c * T + T / 2 - 80, r * T + T / 2 - 72, 160, 160);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+    }
+    if (post) for (const [c, r] of lamps) ctx.drawImage(post, c * T, r * T - 20, T, 48);
 
-    // Resource nodes
+    // Supply piles
     for (const rn of state.resourceNodes) {
         if (rn.col < bounds.minCol || rn.col > bounds.maxCol || rn.row < bounds.minRow || rn.row > bounds.maxRow) continue;
-        const x = rn.col * TILE_SIZE + TILE_SIZE / 2;
-        const y = rn.row * TILE_SIZE + TILE_SIZE / 2;
-        const alpha = rn.remaining <= 0 ? 0.12 : Math.max(0.3, rn.maxAmount > 0 ? rn.remaining / rn.maxAmount : 0);
-
-        ctx.globalAlpha = alpha * 0.3;
-        ctx.fillStyle = RESOURCE_COLORS[rn.type] || INK.label;
-        ctx.beginPath();
-        ctx.arc(x, y, 18, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.globalAlpha = alpha;
         const im = sprite('res_' + rn.type);
-        if (im) ctx.drawImage(im, x - 12, y - 12, 24, 24);
+        if (!im) continue;
+        ctx.globalAlpha = rn.remaining <= 0 ? 0.3 : 1;
+        ctx.drawImage(im, rn.col * T, rn.row * T - 2, T, T);
         ctx.globalAlpha = 1;
-        if (rn.remaining > 0) {
-            ctx.fillStyle = INK.labelStrong;
-            ctx.font = '600 9px -apple-system, sans-serif';
-            ctx.fillText(`${rn.type} ${rn.remaining}`, x, y + 22);
-        }
     }
 
-    // Buildings -- glass style with icons
+    // Buildings stand on their footprint and may rise above it (the Steam Clock is three tiles tall)
     for (const b of state.buildings) {
         const bt = BuildingType[b.type];
         if (!bt) continue;
         const [w, h] = bt.size;
-        const bx = b.col * TILE_SIZE + GAP;
-        const by = b.row * TILE_SIZE + GAP;
-        const bw = w * TILE_SIZE - GAP * 2;
-        const bh = h * TILE_SIZE - GAP * 2;
-        if (bx + bw < bounds.minCol * TILE_SIZE || bx > (bounds.maxCol + 1) * TILE_SIZE) continue;
-        if (by + bh < bounds.minRow * TILE_SIZE || by > (bounds.maxRow + 1) * TILE_SIZE) continue;
-
+        if (b.col + w < bounds.minCol || b.col > bounds.maxCol + 1 || b.row + h < bounds.minRow || b.row > bounds.maxRow + 3) continue;
         const bim = sprite(b.type);
-        if (bim) ctx.drawImage(bim, b.col * TILE_SIZE, b.row * TILE_SIZE, w * TILE_SIZE, h * TILE_SIZE);
-
-        // Name label
-        ctx.fillStyle = INK.labelSoft;
-        ctx.font = '600 7px -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(bt.name, bx + bw / 2, by + bh - 2);
-        ctx.globalAlpha = 1;
+        if (!bim) continue;
+        const dw = w * T, dh = dw * bim.naturalHeight / bim.naturalWidth;
+        if (b.id === state.selectedBuildingId) {
+            ctx.strokeStyle = '#ffde5a'; ctx.lineWidth = 2;
+            ctx.strokeRect(b.col * T + 1, b.row * T + 1, w * T - 2, h * T - 2);
+        }
+        ctx.drawImage(bim, b.col * T, (b.row + h) * T - dh, dw, dh);
     }
 
-    // Colonists -- 16-bit style with smooth interpolation
+    // Crew
     for (const c of state.colonists) {
         if (c.col < bounds.minCol - 2 || c.col > bounds.maxCol + 2 || c.row < bounds.minRow - 2 || c.row > bounds.maxRow + 2) continue;
-        // Smooth position lerp
-        const targetX = c.col * TILE_SIZE + TILE_SIZE / 2;
-        const targetY = c.row * TILE_SIZE + TILE_SIZE / 2;
+        const targetX = c.col * T + T / 2;
+        const targetY = c.row * T + T / 2;
         if (c._renderX === undefined) { c._renderX = targetX; c._renderY = targetY; }
         c._renderX += (targetX - c._renderX) * 0.25;
         c._renderY += (targetY - c._renderY) * 0.25;
-        const x = c._renderX;
-        const y = c._renderY;
+        const x = Math.round(c._renderX), y = Math.round(c._renderY);
+        const moving = c.pathIndex < c.pathCols.length;
+        const working = c.job === 'gather' && !moving;
 
-        // Selection ring
         const isSelected = c.id === state.selectedColonistId || (state.selectedColonistIds && state.selectedColonistIds.has(c.id));
         if (isSelected) {
-            ctx.strokeStyle = 'rgba(255, 214, 10, 0.7)';
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffde5a';
+            ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(x, y, 22, 0, Math.PI * 2);
+            ctx.ellipse(x, y + 13, 15, 6, 0, 0, Math.PI * 2);
             ctx.stroke();
         }
+        const frame = moving ? (Math.floor(renderTick / 8) % 2 ? 'walk1' : 'walk2') : 'idle';
+        const cim = sprite(`colonist_${crewLook(c)}_${frame}`);
+        const hop = working && Math.floor(renderTick / 10) % 2 ? 2 : 0;   // a little hop while they work
+        if (cim) ctx.drawImage(cim, x - 20, y - 26 - hop, 40, 40);
 
-        // Job ring under the feet, then the sprite: walk frames while moving
-        ctx.fillStyle = JOB_COLORS[c.job] || '#666';
-        ctx.globalAlpha = 0.55;
-        ctx.beginPath();
-        ctx.ellipse(x, y + 12, 11, 4, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        const moving = c.pathIndex < c.pathCols.length;
-        const cim = sprite(moving ? (Math.floor(renderTick / 8) % 2 ? 'colonist_walk1' : 'colonist_walk2') : 'colonist_idle');
-        if (cim) ctx.drawImage(cim, x - 18, y - 22, 36, 36);
-
-        // Name
-        ctx.fillStyle = INK.label;
-        ctx.font = '600 7px -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(c.name, x, y - 26);
-
+        // A free hand asks for work: a small yellow mark over the head.
+        if (c.job === 'idle' && !moving && !state.demoMode) {
+            const by = y - 38 - (Math.floor(renderTick / 20) % 2);
+            ctx.fillStyle = '#0a0c1c'; ctx.fillRect(x - 5, by - 1, 10, 12);
+            ctx.fillStyle = '#ffde5a'; ctx.fillRect(x - 4, by, 8, 10);
+            ctx.fillStyle = '#0a0c1c'; ctx.fillRect(x - 1, by + 2, 2, 4); ctx.fillRect(x - 1, by + 7, 2, 2);
+        }
     }
 
     // Particles
     renderParticles(ctx);
 
-    // Build ghost
-    if (state.inputMode === 'build' && state.selectedBuildingType && state._ghostCol != null) {
-        const bt = BuildingType[state.selectedBuildingType];
-        if (bt) {
-            const [w, h] = bt.size;
-            const gx = state._ghostCol * TILE_SIZE + GAP;
-            const gy = state._ghostRow * TILE_SIZE + GAP;
-            ctx.fillStyle = 'rgba(41, 151, 255, 0.15)';
-            roundRect(ctx, gx, gy, w * TILE_SIZE - GAP * 2, h * TILE_SIZE - GAP * 2, TILE_R + 2);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(41, 151, 255, 0.5)';
-            ctx.lineWidth = 1;
-            roundRect(ctx, gx, gy, w * TILE_SIZE - GAP * 2, h * TILE_SIZE - GAP * 2, TILE_R + 2);
-            ctx.stroke();
+    // Where an order landed: a ring that opens out
+    if (state._ping) {
+        const p = state._ping, t = (renderTick - p.t) / 24;
+        if (p.t === undefined) p.t = renderTick;
+        else if (t >= 1) state._ping = null;
+        else {
+            ctx.globalAlpha = 1 - t; ctx.strokeStyle = '#ffde5a'; ctx.lineWidth = 3;
+            ctx.strokeRect(p.x - 14 - t * 12, p.y - 14 - t * 12, 28 + t * 24, 28 + t * 24);
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    // Build ghost: the building itself, where it would land
+    const g = state._ghost;
+    if (state.inputMode === 'build' && state.selectedBuildingType && g) {
+        const bt = BuildingType[state.selectedBuildingType], gim = sprite(state.selectedBuildingType);
+        const [w, h] = bt.size;
+        ctx.fillStyle = g.ok ? 'rgba(90, 220, 140, 0.28)' : 'rgba(232, 64, 72, 0.3)';
+        ctx.fillRect(g.col * T, g.row * T, w * T, h * T);
+        if (gim && g.ok) {
+            const dw = w * T, dh = dw * gim.naturalHeight / gim.naturalWidth;
+            ctx.globalAlpha = 0.7; ctx.drawImage(gim, g.col * T, (g.row + h) * T - dh, dw, dh); ctx.globalAlpha = 1;
         }
     }
 
     // Selection rectangle
     if (state._selRect) {
         const r = state._selRect;
-        ctx.strokeStyle = 'rgba(41, 151, 255, 0.6)';
-        ctx.fillStyle = 'rgba(41, 151, 255, 0.08)';
+        ctx.strokeStyle = '#ffde5a';
+        ctx.fillStyle = 'rgba(255, 222, 90, 0.12)';
         ctx.lineWidth = 2;
-        roundRect(ctx, r.x, r.y, r.w, r.h, 4);
-        ctx.fill();
-        roundRect(ctx, r.x, r.y, r.w, r.h, 4);
-        ctx.stroke();
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
     }
 
     ctx.restore();
 
-    // Night: a soft blue dusk over the whole view, deepest from 22:00 to 04:00. Pikmin-style day pressure you can see.
+    // Night: a blue dusk over the whole view, deepest from 22:00 to 04:00. It stays readable.
     if (state.isNight) {
         const h = state.currentHour, deep = h >= 22 || h < 4;
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.fillStyle = deep ? 'rgba(10, 16, 48, 0.42)' : 'rgba(10, 16, 48, 0.24)';
+        ctx.fillStyle = deep ? 'rgba(8, 12, 44, 0.3)' : 'rgba(8, 12, 44, 0.16)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.restore();
     }
@@ -260,14 +212,14 @@ export function renderMinimap(ctx, canvas, grid, state, camera) {
     const mh = canvas.height;
     const scale = mw / (GRID_SIZE * TILE_SIZE);
 
-    ctx.fillStyle = '#0a0a0c';
+    ctx.fillStyle = '#182a6c';
     ctx.fillRect(0, 0, mw, mh);
 
     const step = Math.max(1, Math.floor(GRID_SIZE / mw));
     for (let r = 0; r < GRID_SIZE; r += step) {
         if (!grid[r]) continue;
         for (let c = 0; c < GRID_SIZE; c += step) {
-            ctx.fillStyle = TileColors[grid[r][c]] || '#0a0a0c';
+            ctx.fillStyle = TileColors[grid[r][c]] || '#182a6c';
             const px = (c * TILE_SIZE) * scale;
             const py = (r * TILE_SIZE) * scale;
             const ps = TILE_SIZE * scale * step;
@@ -275,17 +227,19 @@ export function renderMinimap(ctx, canvas, grid, state, camera) {
         }
     }
 
-    ctx.fillStyle = '#30d158';
+    ctx.fillStyle = '#ffde5a';
+    for (const b of state.buildings) ctx.fillRect(b.col * TILE_SIZE * scale - 1, b.row * TILE_SIZE * scale - 1, 4, 4);
+    ctx.fillStyle = '#ffffff';
     for (const c of state.colonists) {
         const px = c.col * TILE_SIZE * scale;
         const py = c.row * TILE_SIZE * scale;
         ctx.beginPath();
-        ctx.arc(px, py, 1.5, 0, Math.PI * 2);
+        ctx.arc(px, py, 2, 0, Math.PI * 2);
         ctx.fill();
     }
 
     const bounds = camera.visibleBounds(document.getElementById('game'));
-    ctx.strokeStyle = INK.wash;
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
     ctx.lineWidth = 1;
     ctx.strokeRect(
         bounds.minCol * TILE_SIZE * scale,

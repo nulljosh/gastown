@@ -111,7 +111,27 @@ struct WorldGenerator {
             }
         }
 
+        starterPiles(grid, &resources, scale: scale)
         return (grid, resources)
+    }
+
+    /// A new crew always has bricks and food in sight: one pile of each on the sidewalks nearest the start,
+    /// unless the scatter already put one there. Same rule as web/js/world.js starterPiles.
+    private static func starterPiles(_ grid: [[TileType]], _ resources: inout [ResourceModel], scale: Double) {
+        let mid = gridSize / 2
+        func dist(_ c: Int, _ r: Int) -> Int { abs(c - mid) + abs(r - mid) }
+        var spots: [(c: Int, r: Int)] = []
+        for r in (mid - 6)...(mid + 6) { for c in (mid - 6)...(mid + 6) {
+            if grid[r][c] == .sidewalk, dist(c, r) >= 2, !resources.contains(where: { $0.col == c && $0.row == r }) { spots.append((c, r)) }
+        } }
+        spots.sort { dist($0.c, $0.r) < dist($1.c, $1.r) }
+        for (type, base) in [(ResourceType.materials, 15.0), (.food, 10.0)] {
+            if resources.contains(where: { $0.type == type && dist($0.col, $0.row) <= 6 }) { continue }
+            guard let i = spots.firstIndex(where: { s in !resources.contains { abs($0.col - s.c) + abs($0.row - s.r) < 3 } }) else { continue }
+            let s = spots.remove(at: i)
+            let amount = Int(base * scale)
+            resources.append(ResourceModel(id: UUID(), type: type, col: s.c, row: s.r, remaining: amount, maxAmount: amount, respawnTicks: 60))
+        }
     }
 
     /// Vancouver: Burrard Inlet along the north edge and False Creek across the south, each with a

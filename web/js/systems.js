@@ -30,6 +30,8 @@ export function timeTick(dt, state) {
     return false;
 }
 
+export const BASE_BEDS = 4, BEDS_PER_SHELTER = 4, MAX_COLONISTS = 20;
+
 // Machines run on their own, once per building per tick, whether or not anyone is nearby.
 export const GATHER_EVERY = 4, DRILL_EVERY = 4, GEN_EVERY = 2, DRILL_REACH = 1, DRILL_YIELD = 1;
 export function machineTick(state) {
@@ -87,6 +89,38 @@ export function canPlace(type, col, row, grid, state) {
     return true;
 }
 
+export function canAfford(type, state) {
+    return Object.entries(BuildingType[type].cost).every(([res, amt]) => (state.resources[res] || 0) >= amt);
+}
+
+// A tap does not have to land on the exact tile. Returns the nearest spot that works, or null.
+// A drill goes beside the nearest supply pile that has no drill yet.
+export function snapSpot(type, col, row, grid, state, reach = 3) {
+    if (type === 'drill') {
+        const piles = state.resourceNodes
+            .map(n => ({ n, d: Math.abs(n.col - col) + Math.abs(n.row - row) }))
+            .filter(p => p.d <= reach + 1).sort((a, b) => a.d - b.d);
+        for (const { n } of piles) {
+            let best = null;
+            for (const [dc, dr] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+                const c = n.col + dc, r = n.row + dr;
+                if (!canPlace('drill', c, r, grid, state)) continue;
+                const d = Math.abs(c - col) + Math.abs(r - row);
+                if (!best || d < best.d) best = { col: c, row: r, d };
+            }
+            if (best) return { col: best.col, row: best.row };
+        }
+        return null;
+    }
+    for (let d = 0; d <= reach; d++) {
+        for (let dr = -d; dr <= d; dr++) for (let dc = -d; dc <= d; dc++) {
+            if (Math.max(Math.abs(dc), Math.abs(dr)) !== d) continue;
+            if (canPlace(type, col + dc, row + dr, grid, state)) return { col: col + dc, row: row + dr };
+        }
+    }
+    return null;
+}
+
 function isWalkable(t) { return t === TileType.road || t === TileType.sidewalk || t === TileType.subway; }
 
 export function placeBuilding(type, col, row, grid, state, pathfinder) {
@@ -141,8 +175,49 @@ export function jobTick(state) {
     }
 }
 
+// Orders. A tap on a supply pile is the order, and this says who answers it: the ones you picked,
+// or else every free hand, or else (everyone is busy) the nearest one working somewhere else.
+// It only ever runs on a tap. Nobody finds work alone.
+const worksAt = (c, node) => {
+    if (c.job !== 'gather') return false;
+    const n = c.pathCols.length, col = n ? c.pathCols[n - 1] : c.col, row = n ? c.pathRows[n - 1] : c.row;
+    return Math.abs(col - node.col) + Math.abs(row - node.row) <= 1;
+};
+export function crewFor(state, node, picked = []) {
+    if (picked.length) return state.colonists.filter(c => picked.includes(c.id));
+    const free = state.colonists.filter(c => c.job === 'idle');
+    if (free.length) return free;
+    const dist = c => Math.abs(c.col - node.col) + Math.abs(c.row - node.row);
+    const other = state.colonists.filter(c => !worksAt(c, node)).sort((a, b) => dist(a) - dist(b))[0];
+    return other ? [other] : [];
+}
+
+export function orderGather(c, node, pathfinder) {
+    const beside = Math.abs(c.col - node.col) + Math.abs(c.row - node.row) <= 1;
+    const path = beside ? [] : pathfinder.findPathNear(c.col, c.row, node.col, node.row);
+    if (!beside && !path.length) return false;
+    c.job = 'gather';
+    c.pathCols = path.map(p => p.col); c.pathRows = path.map(p => p.row); c.pathIndex = 0;
+    return true;
+}
+
+export function orderMove(c, col, row, pathfinder) {
+    const path = pathfinder.findPath(c.col, c.row, col, row);
+    if (!path.length) return false;
+    c.job = 'idle';
+    c.pathCols = path.map(p => p.col); c.pathRows = path.map(p => p.row); c.pathIndex = 0;
+    return true;
+}
+
+export const bedCount = state => Math.min(MAX_COLONISTS, BASE_BEDS + BEDS_PER_SHELTER * state.buildings.filter(b => b.type === 'shelter').length);
+
+// How close the Steam Clock is, 0 to 1: the lesser of the two things it costs.
+export function clockProgress(state) {
+    const cost = BuildingType.beacon.cost;
+    return Math.min(1, ...Object.entries(cost).map(([res, amt]) => (state.resources[res] || 0) / amt));
+}
+
 // Recruits: once a day, a survivor walks in if there is a free bed and 10 food. They arrive idle.
-export const BASE_BEDS = 4, BEDS_PER_SHELTER = 4, MAX_COLONISTS = 20;
 export function recruitTick(state) {
     if (state.demoMode || state.currentTick === 0 || state.currentTick % TICKS_PER_DAY !== 0) return null;
     if (!state.colonists.length) return null;

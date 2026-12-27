@@ -26,15 +26,10 @@ final class GameScene: SKScene {
     private var selectionRect: SKShapeNode?
     private var dragMoved = false
     private var nightOverlay = SKSpriteNode()
-
-    // Tutorial highlight nodes
-    private var tutorialHighlights: [SKNode] = []
+    private var paintedNight: Bool?
 
     // For loading from save
     var savedData: SaveData?
-
-    /// Which theme the scene's colours were last painted for; see `update(_:)`.
-    private var paintedDark = Theme.isDark
 
     init(gameState: GameState) {
         self.gameState = gameState
@@ -46,7 +41,7 @@ final class GameScene: SKScene {
     required init?(coder: NSCoder) { fatalError() }
 
     override func didMove(to view: SKView) {
-        backgroundColor = ScenePalette.background
+        backgroundColor = Self.sea
 
         let grid: [[TileType]]
         if let save = savedData {
@@ -138,10 +133,7 @@ final class GameScene: SKScene {
             self?.selectEntity(at: location)
         }
         inputHandler.onPlaceBuilding = { [weak self] col, row in
-            self?.placeBuilding(col: col, row: row)
-        }
-        inputHandler.onDemolish = { [weak self] location in
-            self?.demolishAt(location: location)
+            self?.tapPlace(col: col, row: row)
         }
         inputHandler.onSave = { [weak self] in
             self?.performSave()
@@ -194,15 +186,21 @@ final class GameScene: SKScene {
 
         // SpriteKit resolves colours at assign time, so repaint on any theme change (settings or system).
         // ponytail: a Bool compare per frame; swap for an observer if it ever shows in a profile.
-        if paintedDark != Theme.isDark {
-            paintedDark = Theme.isDark
-            backgroundColor = ScenePalette.background
+        if paintedNight != gameState.isNight {
+            paintedNight = gameState.isNight
+            tileMap.setNight(gameState.isNight)
+        }
+        if gameState.removeRequested { gameState.removeRequested = false; removeSelected() }
+        if let jump = gameState.cameraJump {
+            gameState.cameraJump = nil
+            cameraController.centerOn(position: tileMap.worldPosition(col: jump.col, row: jump.row))
         }
 
         cameraController.update(deltaTime: dt)
         if gameState.isMenuBackdrop { animateBackdrop(dt) }
         let deep = gameState.currentHour >= 22 || gameState.currentHour < 4
-        nightOverlay.alpha = gameState.isNight ? (deep ? 0.32 : 0.18) : 0
+        nightOverlay.alpha = gameState.isNight ? (deep ? 0.3 : 0.16) : 0
+        moveNodes()
 
         let due = timeSystem.update(deltaTime: dt, gameState: gameState)
         guard due > 0 else { return }
@@ -226,52 +224,46 @@ final class GameScene: SKScene {
             }
         }
 
-        for model in gameState.colonists {
-            if let node = colonistNodes[model.id] {
-                let target = tileMap.worldPosition(col: model.col, row: model.row)
-                node.moveToward(target: target, speed: 4)
-                node.update(model: model)
-                let ringName = "selectionRing"
-                let isPicked = selection.contains(model.id)
-                if isPicked, node.childNode(withName: ringName) == nil {
-                    let ring = SKShapeNode(circleOfRadius: 14)
-                    ring.name = ringName
-                    ring.strokeColor = ScenePalette.accentWarm
-                    ring.fillColor = .clear
-                    ring.lineWidth = 2
-                    ring.zPosition = -1
-                    node.addChild(ring)
-                } else if !isPicked {
-                    node.childNode(withName: ringName)?.removeFromParent()
-                }
-            }
-        }
-
         for model in gameState.resourceNodes {
             if let node = resourceNodes[model.id] {
                 node.update(model: model)
             }
         }
+    }
 
-        // Tutorial highlights
-        updateTutorialHighlights()
+    static let sea = SKColor(red: 0.094, green: 0.165, blue: 0.424, alpha: 1)
+
+    /// Every frame, paused or not: the crew walk toward where the rules put them, rings and marks follow
+    /// the selection, and on a Mac the building you are placing follows the pointer.
+    private func moveNodes() {
+        let picked = gameState.pickedIds
+        for model in gameState.colonists {
+            // New arrivals get a body the first frame they exist.
+            let node = colonistNodes[model.id] ?? {
+                let n = ColonistNode(id: model.id)
+                n.position = tileMap.worldPosition(col: model.col, row: model.row)
+                addChild(n)
+                colonistNodes[model.id] = n
+                return n
+            }()
+            if !gameState.isPaused {
+                node.moveToward(target: tileMap.worldPosition(col: model.col, row: model.row), speed: 2.4)
+            }
+            node.update(model: model, picked: picked.contains(model.id), showFree: !gameState.isMenuBackdrop)
+        }
+        for (id, node) in buildingNodes { node.setPicked(id == gameState.selectedBuildingId) }
 
         #if os(macOS)
-        if gameState.inputMode == .build, let type = gameState.selectedBuildingType {
-            let mouseLocation = NSEvent.mouseLocation
-            if let view = self.view {
-                let viewPoint = view.convert(mouseLocation, from: nil)
-                let scenePoint = convertPoint(fromView: viewPoint)
-                let tilePos = tileMap.tilePosition(worldX: scenePoint.x, worldY: scenePoint.y)
-                buildSystem.updateGhost(col: tilePos.col, row: tilePos.row, type: type, parent: self)
-            }
+        if gameState.inputMode == .build, let type = gameState.selectedBuildingType, let view, let window = view.window {
+            let scenePoint = convertPoint(fromView: view.convert(window.mouseLocationOutsideOfEventStream, from: nil))
+            let tile = tileMap.tilePosition(worldX: scenePoint.x, worldY: scenePoint.y)
+            let at = buildSystem.snapSpot(type: type, col: tile.col, row: tile.row, tileMap: tileMap, gameState: gameState)
+            buildSystem.updateGhost(col: at?.col ?? tile.col, row: at?.row ?? tile.row, type: type, ok: at != nil, parent: self)
         } else {
             buildSystem.removeGhost()
         }
         #else
-        if gameState.inputMode != .build {
-            buildSystem.removeGhost()
-        }
+        buildSystem.removeGhost()
         #endif
     }
 
@@ -382,108 +374,106 @@ final class GameScene: SKScene {
             width: abs(end.x - start.x),
             height: abs(end.y - start.y)
         )
-        gameState.selectedColonistIds.removeAll()
-        gameState.selectedColonistId = nil
-        for (id, node) in colonistNodes {
-            if rect.contains(node.position) {
-                gameState.selectedColonistIds.insert(id)
-            }
+        gameState.clearPicked()
+        for (id, node) in colonistNodes where rect.contains(node.position) {
+            gameState.selectedColonistIds.insert(id)
         }
         if gameState.selectedColonistIds.count == 1 {
             gameState.selectedColonistId = gameState.selectedColonistIds.first
         }
-        if !gameState.selectedColonistIds.isEmpty {
-            gameState.log("Selected \(gameState.selectedColonistIds.count) colonists")
-        }
     }
 
-    /// Everyone the player has picked, whether by click or by drag-box.
-    private var selection: [UUID] {
-        var ids = gameState.selectedColonistIds
-        if let id = gameState.selectedColonistId { ids.insert(id) }
-        return Array(ids)
-    }
-
-    /// One rule for everything: click a colonist to pick them, click a resource to send the
-    /// picked ones to gather it, click the ground to send them there. Selection stays until Esc.
+    /// The whole game is taps. Tap a supply pile and the crew goes to work it (JobSystem.crew says who).
+    /// Tap one of the crew first to send just them, to a pile or anywhere on the street.
+    /// Tap a building of yours to see it. Same rules as web/js/main.js selectEntity.
     private func selectEntity(at location: CGPoint) {
-        for (id, node) in colonistNodes {
-            let expandedFrame = node.frame.insetBy(dx: -10, dy: -10)
-            if expandedFrame.contains(location) {
-                gameState.selectedColonistIds = [id]
-                gameState.selectedColonistId = id
-                                TutorialView.checkAdvance(gameState: gameState, event: .colonistSelected)
-                return
-            }
-        }
-        let picked = selection
-        guard !picked.isEmpty else { return }
-        let tilePos = tileMap.tilePosition(worldX: location.x, worldY: location.y)
-        if let node = gameState.resourceNodes.first(where: { !$0.isDepleted && abs($0.col - tilePos.col) <= 1 && abs($0.row - tilePos.row) <= 1 }) {
-            for id in picked {
-                jobSystem.commandGather(colonistId: id, node: node, gameState: gameState, pathfinder: pathfinder)
-            }
+        let gs = gameState
+        let picked = gs.pickedIds
+        for (id, node) in colonistNodes where node.frame.insetBy(dx: -6, dy: -6).contains(location) {
+            let again = picked == [id]
+            gs.clearPicked()
+            if !again { gs.selectedColonistIds = [id]; gs.selectedColonistId = id }
+            gs.selectedBuildingId = nil
             return
         }
-        for id in picked {
-            jobSystem.commandMove(colonistId: id, destCol: tilePos.col, destRow: tilePos.row, gameState: gameState, pathfinder: pathfinder)
+        let t = tileMap.tilePosition(worldX: location.x, worldY: location.y)
+        let building = gs.buildings.first { b in
+            let ts = b.type.tileSize
+            return t.col >= b.col && t.col < b.col + ts.w && t.row >= b.row && t.row < b.row + ts.h
         }
+        // The pile itself, or (fat fingers) one a tile away, unless that tile is a building of yours.
+        func near(_ n: ResourceModel) -> Int { max(abs(n.col - t.col), abs(n.row - t.row)) }
+        let pile = gs.resourceNodes.first { near($0) == 0 } ?? (building == nil ? gs.resourceNodes.first { near($0) == 1 } : nil)
+        if let pile {
+            let crew = jobSystem.crew(for: pile, picked: picked, gameState: gs)
+            let sent = crew.filter { jobSystem.commandGather(colonistId: $0, node: pile, gameState: gs, pathfinder: pathfinder) }
+            if let first = sent.first {
+                ping(at: tileMap.worldPosition(col: pile.col, row: pile.row))
+                CoachLine.advance(gs, .ordered)
+                let name = gs.colonists.first { $0.id == first }?.name.uppercased() ?? ""
+                gs.say(sent.count == 1 ? "\(name) IS ON IT" : "\(sent.count) ON IT")
+            } else {
+                gs.say(crew.isEmpty ? "EVERYONE IS ALREADY HERE" : "NO WAY THERE")
+            }
+            gs.clearPicked()
+            gs.selectedBuildingId = nil
+            return
+        }
+        if let building, picked.isEmpty {
+            gs.selectedBuildingId = gs.selectedBuildingId == building.id ? nil : building.id
+            return
+        }
+        gs.selectedBuildingId = nil
+        guard !picked.isEmpty else { return }
+        let moved = picked.filter { jobSystem.commandMove(colonistId: $0, destCol: t.col, destRow: t.row, gameState: gs, pathfinder: pathfinder) }
+        if moved.isEmpty { gs.say("NO WAY THERE") } else { ping(at: tileMap.worldPosition(col: t.col, row: t.row)) }
+        gs.clearPicked()
     }
 
-    func placeBuilding(col: Int, row: Int) {
+    /// Where an order landed: a square that opens out and fades.
+    private func ping(at point: CGPoint) {
+        let ring = SKShapeNode(rectOf: CGSize(width: 28, height: 28))
+        ring.strokeColor = SKColor(red: 1, green: 0.87, blue: 0.35, alpha: 1)
+        ring.lineWidth = 3
+        ring.fillColor = .clear
+        ring.position = point
+        ring.zPosition = 20
+        addChild(ring)
+        ring.run(.sequence([.group([.scale(to: 1.9, duration: 0.4), .fadeOut(withDuration: 0.4)]), .removeFromParent()]))
+    }
+
+    /// Exact placement: the staged colony and the tests use it. A player's tap goes through `tapPlace`.
+    @discardableResult
+    func placeBuilding(col: Int, row: Int) -> Bool {
+        guard let type = gameState.selectedBuildingType,
+              let model = buildSystem.place(type: type, col: col, row: row, tileMap: tileMap, gameState: gameState, pathfinder: pathfinder) else { return false }
+        let node = BuildingNode(model: model, tileSize: TileMap.tileSize)
+        node.position = CGPoint(x: CGFloat(col) * TileMap.tileSize, y: CGFloat(row) * TileMap.tileSize)
+        addChild(node)
+        node.playPlaceAnimation()
+        buildingNodes[model.id] = node
+        AudioManager.shared.buildingPlaced()
+        return true
+    }
+
+    /// A build card was tapped, then the street: the building lands on the nearest spot that fits.
+    private func tapPlace(col: Int, row: Int) {
         guard let type = gameState.selectedBuildingType else { return }
-        if let model = buildSystem.place(type: type, col: col, row: row, tileMap: tileMap, gameState: gameState, pathfinder: pathfinder) {
-            let node = BuildingNode(model: model, tileSize: TileMap.tileSize)
-            node.position = CGPoint(x: CGFloat(col) * TileMap.tileSize, y: CGFloat(row) * TileMap.tileSize)
-            addChild(node)
-            node.playPlaceAnimation()
-            buildingNodes[model.id] = node
-            AudioManager.shared.buildingPlaced()
-
+        guard let at = buildSystem.snapSpot(type: type, col: col, row: row, tileMap: tileMap, gameState: gameState),
+              placeBuilding(col: at.col, row: at.row) else {
+            gameState.say(type == .drill ? "A DRILL GOES BESIDE A SUPPLY PILE" : "NO ROOM THERE. TRY THE STREET")
+            return
         }
+        CoachLine.advance(gameState, .built)
+        gameState.inputMode = .normal
+        gameState.selectedBuildingType = nil
     }
 
-    private func demolishAt(location: CGPoint) {
-        for (id, node) in buildingNodes {
-            if node.frame.contains(location) {
-                buildSystem.demolish(id: id, tileMap: tileMap, gameState: gameState, pathfinder: pathfinder)
-                node.removeFromParent()
-                buildingNodes.removeValue(forKey: id)
-                return
-            }
-        }
-    }
-
-    private func updateTutorialHighlights() {
-        // Remove old highlights
-        for node in tutorialHighlights { node.removeFromParent() }
-        tutorialHighlights.removeAll()
-
-        guard let step = gameState.tutorialStep else { return }
-
-        switch step {
-        case 0:
-            // Pulse circles around colonists
-            for (_, node) in colonistNodes {
-                let pulse = SKShapeNode(circleOfRadius: 20)
-                pulse.strokeColor = ScenePalette.accentWarm.withAlphaComponent(0.9)
-                pulse.fillColor = .clear
-                pulse.lineWidth = 2
-                pulse.position = node.position
-                pulse.zPosition = 50
-                let grow = SKAction.scale(to: 1.5, duration: 0.6)
-                let shrink = SKAction.scale(to: 1.0, duration: 0.6)
-                let fade = SKAction.sequence([
-                    SKAction.fadeAlpha(to: 0.3, duration: 0.6),
-                    SKAction.fadeAlpha(to: 1.0, duration: 0.6)
-                ])
-                pulse.run(SKAction.repeatForever(SKAction.group([SKAction.sequence([grow, shrink]), fade])))
-                addChild(pulse)
-                tutorialHighlights.append(pulse)
-            }
-        default:
-            break
-        }
+    private func removeSelected() {
+        guard let id = gameState.selectedBuildingId else { return }
+        buildSystem.demolish(id: id, tileMap: tileMap, gameState: gameState, pathfinder: pathfinder)
+        buildingNodes.removeValue(forKey: id)?.removeFromParent()
+        gameState.selectedBuildingId = nil
     }
 
     private func performSave(slot: Int? = nil) {

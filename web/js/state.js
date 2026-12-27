@@ -8,10 +8,10 @@ export const ResourceSymbol = { food: 'F', materials: 'M', power: 'P' };
 
 // Machines run on their own (systems.js machineTick). The Beacon is the win.
 export const BuildingType = {
-    shelter:   { name: 'Shelter',   cost: { materials: 10 },                desc: '+4 beds',                          size: [2,2] },
-    generator: { name: 'Generator', cost: { materials: 15 },                desc: '+1 power every 2 ticks',            size: [2,2] },
-    drill:     { name: 'Drill',     cost: { materials: 12, power: 2 },      desc: 'Next to a resource: +1 every 2 ticks, burns power', size: [1,1] },
-    beacon:    { name: 'Steam Clock',    cost: { materials: 8000, power: 1000 },   desc: 'Raise it to win',                   size: [2,2] },
+    shelter:   { name: 'Shelter',   cost: { materials: 10 },                desc: 'Beds for 4 more crew',                         size: [2,2] },
+    generator: { name: 'Generator', cost: { materials: 15 },                desc: 'Makes power',          size: [2,2] },
+    drill:     { name: 'Drill',     cost: { materials: 12, power: 2 },      desc: 'Mines a pile for you, burns power', size: [1,1] },
+    beacon:    { name: 'Steam Clock',    cost: { materials: 8000, power: 1000 },   desc: 'Raise it to win',                 size: [2,2] },
 };
 export const BuildingTypes = Object.keys(BuildingType);
 
@@ -49,6 +49,7 @@ export function createGameState() {
         resourceNodes: [],
         selectedColonistId: null,
         selectedColonistIds: new Set(),
+        selectedBuildingId: null,
         isPaused: false,
         currentTick: 0,
         currentHour: 0,

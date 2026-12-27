@@ -1,30 +1,32 @@
 <img src="icon.svg" width="80" height="80" alt="Gastown icon">
 
-![version](https://img.shields.io/badge/version-v1.1.0-blue) [![tests](https://github.com/nulljosh/gastown/actions/workflows/test.yml/badge.svg)](https://github.com/nulljosh/gastown/actions/workflows/test.yml) ![license](https://img.shields.io/badge/license-Apache%202.0-green)
+![version](https://img.shields.io/badge/version-v2.2.0-blue) [![tests](https://github.com/nulljosh/gastown/actions/workflows/test.yml/badge.svg)](https://github.com/nulljosh/gastown/actions/workflows/test.yml) ![license](https://img.shields.io/badge/license-Apache%202.0-green)
 
 Raise the Steam Clock.
 
-Gastown is a small colony game set in rainy Vancouver. You send a crew of survivors to work, build machines that run on their own, and raise the Gastown Steam Clock. Think Pikmin's crew and Factorio's machines, cut down to four buildings and one goal. You decide what everyone does.
-
-**[gastown.jaybulb.com](https://gastown.jaybulb.com)** · **[Play in the browser](https://gastown.jaybulb.com/app/)** · **[App Store](https://apps.apple.com/app/id6782618198)**
+Gastown is a small colony game set in rainy Vancouver. Tap a pile of bricks and your crew goes to work. Build a drill beside it and the drill takes over. Four buildings, three supplies and one goal: raise the Gastown Steam Clock. People only do what you ask. Machines run by themselves.
 
 <a href="https://apps.apple.com/app/id6782618198"><img src="landing/app-store.svg" alt="Download on the App Store" height="40"></a>
 
-<img src="screenshots/gastown-2.jpg" width="600" alt="Gastown in the browser: a crew selected beside a shelter and a generator, rain over the map">
+<img src="screenshots/gastown-1.jpg" width="600" alt="Gastown at night: the crew beside a shelter, two generators and a drill, street lamps lit, build cards along the bottom">
 
-<img src="screenshots/gastown-1.jpg" width="600" alt="Gastown on Mac: a shelter, two generators and two drills, the crew at work">
+<img src="screenshots/gastown-2.jpg" width="280" alt="Gastown on a phone: four people waiting on a wet street, a pile of bricks, and four build cards"> <img src="screenshots/gastown-3.jpg" width="280" alt="Gastown on a phone: the Steam Clock raised and the win card">
+
+## How to play
+
+Tap a supply pile to send your crew. Tap a build card, then the street. That is all of it. The full rules are in [docs/RULES.md](docs/RULES.md).
 
 ## Features
 
-- **Send the crew.** Click a survivor, or drag a box around several. Click a resource and they work it until you say otherwise. Click the ground to move them. Nobody works on their own.
-- **Vancouver.** Burrard Inlet and False Creek, the seawall, SkyTrain stations, and rain.
-- **Three resources.** Food, materials and power.
-- **Four buildings.** Shelters add four beds. Generators make power. A drill beside a resource mines it and burns power, one drill per patch. The Steam Clock is the win.
-- **The crew grows.** A free bed and 10 food bring a new survivor each day, up to 20.
-- **Win.** Raise the Steam Clock: 8,000 materials and 1,000 power. About fifteen minutes if you build well.
+- **One tap sends the crew.** Everyone who is free walks to the pile you tapped and works it until you say otherwise. Tap one person first to send only them.
+- **Four buildings.** Shelters add four beds. Generators make power. A drill beside a pile mines it and burns power. The Steam Clock is the win.
+- **Three supplies.** Food, bricks and power.
+- **The crew grows.** A free bed and 10 food bring one more person each day, up to 20.
+- **Win.** Raise the Steam Clock: 8,000 bricks and 1,000 power. A bar at the top shows how close you are.
+- **Nothing to lose.** Nobody gets hungry or hurt and there is no timer.
 - **Saves.** Autosave runs about once a minute. There are three save slots.
-- **Apple.** iPhone, iPad and Mac. The Mac app has a resizable window and a full screen switch in Settings.
-- **Web.** The same game runs in a browser at [/app](https://gastown.jaybulb.com/app/), with WebMCP tools for browser agents.
+- **Apple.** iPhone, iPad and Mac, with three more maps in Gastown Pro.
+- **Web.** The same game runs in a browser, with WebMCP tools for browser agents.
 - **Apple Watch.** A quick reference for building costs.
 
 ## Run
@@ -39,6 +41,7 @@ Other ways in:
 
 - **Web.** `cd web && python3 -m http.server 8000`, then open http://localhost:8000. Modules need a server, so `file://` will not work.
 - **Headless playthrough.** `scripts/playthrough.sh 200` plays the bot to the win with no window.
+- **Films.** `sh scripts/film.sh` records the trailer and the let's play from the web game, with no window.
 - **Apple Watch.** `cd watchos && xcodegen generate && open GastownWatch.xcodeproj`
 
 ## Tests
@@ -52,6 +55,7 @@ xcodebuild test -project Gastown.xcodeproj -scheme Gastown -destination 'platfor
 
 ## Docs
 
+- [Rules](docs/RULES.md): how to play, on one page.
 - [Controls](docs/CONTROLS.md): every key, click and tap.
 - [Whitepaper](docs/WHITEPAPER.md): how the game works and why.
 - [Architecture](docs/ARCHITECTURE.md) and [Web API](docs/API.md).

@@ -27,9 +27,9 @@ enum BuildingType: String, Codable, Sendable, CaseIterable {
 
     var description: String {
         switch self {
-        case .shelter: "+4 beds"
-        case .generator: "+1 power every 2 ticks"
-        case .drill: "Next to a resource: +1 every 4 ticks, burns power"
+        case .shelter: "Beds for 4 more crew"
+        case .generator: "Makes power"
+        case .drill: "Mines a pile for you, burns power"
         case .beacon: "Raise it to win"
         }
     }

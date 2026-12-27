@@ -4,37 +4,58 @@ import SpriteKit
 final class ColonistNode: SKSpriteNode {
     let colonistId: UUID
     private var isMoving = false
-    private let indicator: SKShapeNode
+    private let look: Int
+    private let ring: SKShapeNode
+    private let mark: SKSpriteNode
 
     init(id: UUID) {
         self.colonistId = id
-        let size = CGSize(width: 32, height: 32)
+        self.look = Int(id.uuid.0) % 4   // four coats and toques, the same one for a colonist every launch
 
-        // Green circle indicator underneath so colonists are visible
-        indicator = SKShapeNode(circleOfRadius: 10)
-        indicator.fillColor = SKColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 0.4)
-        indicator.strokeColor = SKColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 0.8)
-        indicator.lineWidth = 1
-        indicator.zPosition = -1
+        // Yellow ring under the feet when picked.
+        ring = SKShapeNode(ellipseOf: CGSize(width: 30, height: 12))
+        ring.strokeColor = SKColor(red: 1, green: 0.87, blue: 0.35, alpha: 1)
+        ring.fillColor = .clear
+        ring.lineWidth = 3
+        ring.position = CGPoint(x: 0, y: -13)
+        ring.zPosition = -1
+        ring.isHidden = true
 
+        // A free hand asks for work: a small yellow mark over the head.
+        mark = SKSpriteNode(color: SKColor(red: 1, green: 0.87, blue: 0.35, alpha: 1), size: CGSize(width: 8, height: 10))
+        mark.position = CGPoint(x: 0, y: 34)
+        let edge = SKSpriteNode(color: SKColor(red: 0.04, green: 0.05, blue: 0.11, alpha: 1), size: CGSize(width: 10, height: 12))
+        edge.zPosition = -0.1
+        mark.addChild(edge)
+        for (y, h) in [(1.0, 4.0), (-3.0, 2.0)] {
+            let bit = SKSpriteNode(color: SKColor(red: 0.04, green: 0.05, blue: 0.11, alpha: 1), size: CGSize(width: 2, height: h))
+            bit.position = CGPoint(x: 0, y: y)
+            bit.zPosition = 0.1
+            mark.addChild(bit)
+        }
+        mark.run(.repeatForever(.sequence([.moveBy(x: 0, y: 2, duration: 0.35), .moveBy(x: 0, y: -2, duration: 0.35)])))
 
-        let tex = SKTexture(imageNamed: "colonist_idle")
-        tex.filteringMode = .nearest
-        super.init(texture: tex, color: .green, size: size)
+        super.init(texture: TileMap.texture("colonist_\(look)_idle"), color: .clear, size: CGSize(width: 40, height: 40))
+        self.anchorPoint = CGPoint(x: 0.5, y: 0.35)   // the feet stand near the middle of the tile
         self.name = "colonist_\(id.uuidString)"
         self.zPosition = 10
-
-        addChild(indicator)
+        addChild(ring)
+        addChild(mark)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Green while working a resource, grey when idle. The one thing you need to see at a glance.
-    func update(model: ColonistModel) {
-        let c = model.job == .gather ? SKColor(red: 0.19, green: 0.82, blue: 0.35, alpha: 1) : SKColor(white: 0.55, alpha: 1)
-        indicator.fillColor = c.withAlphaComponent(0.35)
-        indicator.strokeColor = c.withAlphaComponent(0.8)
+    /// Picked, free or working: the three things you need to see at a glance.
+    func update(model: ColonistModel, picked: Bool, showFree: Bool) {
+        ring.isHidden = !picked
+        mark.isHidden = !(showFree && model.job == .idle && !model.hasPath)
+        let working = model.job == .gather && !model.hasPath && !isMoving
+        if working, action(forKey: "work") == nil {
+            run(.repeatForever(.sequence([.moveBy(x: 0, y: 2, duration: 0.16), .moveBy(x: 0, y: -2, duration: 0.16)])), withKey: "work")
+        } else if !working, action(forKey: "work") != nil {
+            removeAction(forKey: "work")
+        }
     }
 
     func moveToward(target: CGPoint, speed: CGFloat) {
@@ -42,34 +63,22 @@ final class ColonistNode: SKSpriteNode {
         let dy = target.y - position.y
         let dist = sqrt(dx * dx + dy * dy)
         if dist < 2 {
-            position = target
+            if action(forKey: "work") == nil { position = target }
             if isMoving {
                 isMoving = false
                 removeAction(forKey: "walk")
+                texture = TileMap.texture("colonist_\(look)_idle")
             }
             return
         }
         if !isMoving {
             isMoving = true
-            let t1 = SKTexture(imageNamed: "colonist_walk1")
-            let t2 = SKTexture(imageNamed: "colonist_walk2")
-            t1.filteringMode = .nearest
-            t2.filteringMode = .nearest
-            let walkAction = SKAction.animate(with: [t1, t2], timePerFrame: 0.3)
-            run(SKAction.repeatForever(walkAction), withKey: "walk")
+            removeAction(forKey: "work")
+            let frames = [TileMap.texture("colonist_\(look)_walk1"), TileMap.texture("colonist_\(look)_walk2")]
+            run(.repeatForever(.animate(with: frames, timePerFrame: 0.14)), withKey: "walk")
         }
         let step = min(speed, dist)
         position.x += (dx / dist) * step
         position.y += (dy / dist) * step
-    }
-
-    var isAtTarget: Bool {
-        false
-    }
-
-    func isNear(_ target: CGPoint, threshold: CGFloat = 4) -> Bool {
-        let dx = target.x - position.x
-        let dy = target.y - position.y
-        return sqrt(dx * dx + dy * dy) < threshold
     }
 }

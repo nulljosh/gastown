@@ -147,7 +147,7 @@ final class SimTests: XCTestCase {
         let tileMap = TileMap(grid: result.grid)
         let elapsed = Date().timeIntervalSince(start)
 
-        XCTAssertEqual(tileMap.node.children.count, 128 * 128)
+        XCTAssertGreaterThanOrEqual(tileMap.node.children.count, 128 * 128)   // the tiles, plus street lamps
         XCTAssertLessThan(elapsed, 5.0, "world gen + tile map construction took \(elapsed)s; the shipped hang is already ~10-15s on device with no loading indicator, this must not get worse")
     }
 
@@ -241,28 +241,74 @@ final class SimTests: XCTestCase {
         XCTAssertTrue(ColonySystem.isVictory(gs))
     }
 
-    // MARK: - Tutorial
+    // MARK: - One tap orders
 
-    func testTutorialAdvancesOnEvents() {
+    func testATapSendsFreeHandsThenTheNearestBusyOne() {
+        let gs = GameState()
+        gs.colonists = (0..<3).map { ColonistModel(id: UUID(), name: "C\($0)", col: 2 + $0, row: 2) }
+        let bricks = ResourceModel(id: UUID(), type: .materials, col: 8, row: 8, remaining: 10, maxAmount: 10, respawnTicks: 60)
+        let food = ResourceModel(id: UUID(), type: .food, col: 2, row: 9, remaining: 10, maxAmount: 10, respawnTicks: 60)
+        let grid = Array(repeating: Array(repeating: TileType.sidewalk, count: 15), count: 15)
+        let pf = Pathfinder(columns: 15, rows: 15); pf.buildGraph(grid: grid)
+        let js = JobSystem()
+        let first = js.crew(for: bricks, picked: [], gameState: gs)
+        XCTAssertEqual(first.count, 3, "every free hand answers")
+        for id in first { XCTAssertTrue(js.commandGather(colonistId: id, node: bricks, gameState: gs, pathfinder: pf)) }
+        XCTAssertEqual(js.crew(for: bricks, picked: [], gameState: gs).count, 0, "nobody left to send to the same pile")
+        let pulled = js.crew(for: food, picked: [], gameState: gs)
+        XCTAssertEqual(pulled, [gs.colonists[0].id], "all busy: the nearest one switches")
+        XCTAssertEqual(js.crew(for: food, picked: [gs.colonists[2].id], gameState: gs), [gs.colonists[2].id], "a picked one goes alone")
+    }
+
+    func testABuildingSnapsToTheNearestSpotAndADrillToAPile() {
+        var grid = Array(repeating: Array(repeating: TileType.sidewalk, count: 20), count: 20)
+        grid[5][5] = .building
+        let tm = TileMap(grid: grid)
+        let gs = GameState()
+        gs.resources = [.materials: 100, .power: 10]
+        gs.resourceNodes = [ResourceModel(id: UUID(), type: .materials, col: 12, row: 12, remaining: 10, maxAmount: 10, respawnTicks: 60)]
+        let bs = BuildSystem()
+        let spot = bs.snapSpot(type: .generator, col: 5, row: 5, tileMap: tm, gameState: gs)
+        XCTAssertNotNil(spot, "a tap on a roof still finds the street beside it")
+        XCTAssertTrue(bs.canPlace(type: .generator, col: spot!.col, row: spot!.row, tileMap: tm, gameState: gs))
+        let drill = bs.snapSpot(type: .drill, col: 13, row: 13, tileMap: tm, gameState: gs)
+        XCTAssertEqual(abs(drill!.col - 12) + abs(drill!.row - 12), 1, "beside the pile, never on it")
+        XCTAssertNil(bs.snapSpot(type: .drill, col: 2, row: 2, tileMap: tm, gameState: gs), "no pile nearby")
+    }
+
+    func testDimCardSaysWhatIsMissing() {
+        let gs = GameState()
+        gs.resources = [.materials: 5, .power: 0]
+        gs.pickBuilding(.generator)
+        XCTAssertEqual(gs.inputMode, .normal)
+        XCTAssertEqual(gs.toast, "GENERATOR NEEDS 10 MORE MATERIALS")
+        gs.resources[.materials] = 15
+        gs.pickBuilding(.generator)
+        XCTAssertEqual(gs.inputMode, .build)
+        gs.pickBuilding(.generator)
+        XCTAssertEqual(gs.inputMode, .normal, "the same card again puts it back")
+    }
+
+    func testClockProgressIsTheLesserOfItsTwoCosts() {
+        let gs = GameState()
+        gs.resources = [.materials: 8000, .power: 250]
+        XCTAssertEqual(ColonySystem.clockProgress(gs), 0.25, accuracy: 0.001)
+    }
+
+    // MARK: - Coach
+
+    func testCoachMovesOnWhenThePlayerDoesTheThing() {
         let gs = GameState()
         gs.tutorialStep = 0
-        TutorialView.checkAdvance(gameState: gs, event: .colonistSelected)
+        CoachLine.advance(gs, .built)
+        XCTAssertEqual(gs.tutorialStep, 0, "building first does not skip the order step")
+        CoachLine.advance(gs, .ordered)
         XCTAssertEqual(gs.tutorialStep, 1)
-        TutorialView.checkAdvance(gameState: gs, event: .buildMenuOpened)
+        CoachLine.advance(gs, .built)
         XCTAssertEqual(gs.tutorialStep, 2)
-    }
-
-    func testTutorialIgnoresWrongEvent() {
-        let gs = GameState()
-        gs.tutorialStep = 0
-        TutorialView.checkAdvance(gameState: gs, event: .buildMenuOpened)
-        XCTAssertEqual(gs.tutorialStep, 0)
-    }
-
-    func testTutorialInactiveWhenDismissed() {
-        let gs = GameState()
-        gs.tutorialStep = nil
-        TutorialView.checkAdvance(gameState: gs, event: .colonistSelected)
+        CoachLine.advance(gs, .built)
+        XCTAssertNil(gs.tutorialStep)
+        CoachLine.advance(gs, .ordered)
         XCTAssertNil(gs.tutorialStep)
     }
 

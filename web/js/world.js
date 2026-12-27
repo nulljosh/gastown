@@ -12,35 +12,17 @@ const STREET_WIDTH = 3;
 
 export const TileType = { road: 0, sidewalk: 1, building: 2, billboard: 3, subway: 4, sewer: 5, empty: 6 };
 
-// Canvas can't read CSS custom properties, so the world palette is duplicated
-// per theme here. Keep the keys in sync with the --bg/--pink/--yellow tokens.
-const TILE_PALETTES = {
-    dark: {
-        [TileType.road]:      '#1c1c1e',
-        [TileType.sidewalk]:  '#3a3a3c',
-        [TileType.building]:  '#0a0a0c',
-        [TileType.billboard]: '#ff375f',
-        [TileType.subway]:    '#ffd60a',
-        [TileType.sewer]:     '#2c3e2c',
-        [TileType.empty]:     '#0a0a0c',
-    },
-    light: {
-        [TileType.road]:      '#c9c9cd',
-        [TileType.sidewalk]:  '#e4e4e7',
-        [TileType.building]:  '#a8a8ae',
-        [TileType.billboard]: '#c9134a',
-        [TileType.subway]:    '#c99700',
-        [TileType.sewer]:     '#9db29d',
-        [TileType.empty]:     '#ececee',
-    },
+// Minimap colours, matched to the sprites. One city, so one palette.
+export const TileColors = {
+    [TileType.road]:      '#28325c',
+    [TileType.sidewalk]:  '#6c7cac',
+    [TileType.building]:  '#3c4a82',
+    [TileType.billboard]: '#3d7bff',
+    [TileType.subway]:    '#f0f6ff',
+    [TileType.sewer]:     '#646ea0',
+    [TileType.empty]:     '#182a6c',
 };
-
-// Live binding — importers see reassignment, so setTilePalette() repaints everyone.
-export let TileColors = TILE_PALETTES.dark;
-
-export function setTilePalette(theme) {
-    TileColors = TILE_PALETTES[theme] || TILE_PALETTES.dark;
-}
+export function setTilePalette() {}   // kept for theme.js
 
 export const WalkableTiles = new Set([TileType.road, TileType.sidewalk, TileType.subway]);
 
@@ -93,7 +75,26 @@ export function generateWorld() {
         }
     }
 
+    starterPiles(grid, resources, maxAmounts);
     return { grid, resources };
+}
+
+// A new crew always has bricks and food in sight: one pile of each on the sidewalks nearest the start,
+// unless the scatter already put one there. Same rule as WorldGenerator.starterPiles.
+function starterPiles(grid, resources, maxAmounts) {
+    const mid = GRID_SIZE / 2, dist = (c, r) => Math.abs(c - mid) + Math.abs(r - mid);
+    const spots = [];
+    for (let r = mid - 6; r <= mid + 6; r++) for (let c = mid - 6; c <= mid + 6; c++) {
+        if (grid[r]?.[c] === TileType.sidewalk && dist(c, r) >= 2 && !resources.some(n => n.col === c && n.row === r)) spots.push([c, r]);
+    }
+    spots.sort((a, b) => dist(...a) - dist(...b));
+    for (const type of ['materials', 'food']) {
+        if (resources.some(n => n.type === type && dist(n.col, n.row) <= 6)) continue;
+        const i = spots.findIndex(([c, r]) => !resources.some(n => Math.abs(n.col - c) + Math.abs(n.row - r) < 3));
+        if (i < 0) continue;
+        const [c, r] = spots.splice(i, 1)[0];
+        resources.push(createResource(type, c, r, maxAmounts[type]));
+    }
 }
 
 // Vancouver: Burrard Inlet along the north edge and False Creek across the south, each with a

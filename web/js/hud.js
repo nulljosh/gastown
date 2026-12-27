@@ -4,169 +4,155 @@ import { ResourceTypes, BuildingType, BuildingTypes, selectedColonist } from './
 import { listSlots } from './save.js';
 import { toggleTheme, resolvedTheme } from './theme.js';
 
-const RES_COLORS = { food:'var(--green)', power:'var(--yellow)', materials:'var(--orange)' };
+import { bedCount, clockProgress, canAfford } from './systems.js';
 
-const RESOURCE_META = {
-    food:      { icon:'⬡', label:'FOOD' },
-    power:     { icon:'◈', label:'PWR'  },
-    materials: { icon:'▪', label:'MAT'  },
-};
+const touch = window.matchMedia?.('(pointer: coarse)').matches;
+const TAP = touch ? 'TAP' : 'CLICK';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const icon = name => { const i = el('img', 'px'); i.src = `sprites/${name}.png`; i.alt = ''; i.draggable = false; return i; };
+const short = n => n >= 10000 ? `${Math.floor(n / 1000)}K` : String(n);
+
+// The HUD is built once and then only its words and classes change, so a tap never lands on a button
+// that was swapped out from under it.
+let ui = null, builtFor = null;
+function build(state, callbacks) {
+    const hud = document.getElementById('hud');
+    const minimap = document.getElementById('minimap');   // main.js draws on this one; keep it
+    hud.textContent = '';
+    ui = { res: {}, cards: {} };
+
+    const top = el('div', 'topbar');
+    for (const t of ResourceTypes) {
+        const chip = el('div', 'chip');
+        chip.title = t;
+        chip.append(icon('res_' + t), ui.res[t] = el('b'));
+        top.append(chip);
+    }
+    const crew = el('div', 'chip');
+    crew.title = 'crew and beds';
+    crew.append(icon('colonist_0_idle'), ui.crew = el('b'));
+    ui.free = el('button', 'chip free');
+    ui.free.onclick = () => callbacks.onFindFree();
+    ui.day = el('div', 'chip day');
+    ui.pause = el('button', 'chip pause', 'II');
+    ui.pause.setAttribute('aria-label', 'Pause');
+    ui.pause.onclick = () => { state.isPaused = true; callbacks.onHudUpdate(); };
+    top.append(crew, ui.free, el('span', 'grow'), ui.day, ui.pause);
+
+    const goal = el('div', 'goal');
+    goal.append(icon('beacon'), ui.goalBar = el('div', 'goal-bar'), ui.goalText = el('b'));
+    ui.goalBar.append(ui.goalFill = el('i'));
+
+    ui.hint = el('div', 'hint');
+    ui.sel = el('div', 'sel');
+    ui.selText = el('span');
+    ui.selBtn = el('button', 'sel-btn', 'REMOVE');
+    ui.selBtn.onclick = () => callbacks.onRemoveSelected();
+    ui.sel.append(ui.selText, ui.selBtn);
+
+    const tray = el('div', 'tray');
+    BuildingTypes.forEach((key, i) => {
+        const bt = BuildingType[key];
+        const card = el('button', 'card');
+        card.dataset.type = key;
+        const cost = el('span', 'cost');
+        for (const [r, a] of Object.entries(bt.cost)) { cost.append(icon('res_' + r), el('em', null, a >= 1000 ? `${a / 1000}K` : String(a))); }
+        card.append(el('kbd', null, String(i + 1)), icon(key), el('strong', null, bt.name.toUpperCase()), cost);
+        card.onclick = () => callbacks.onPickBuilding(key);
+        ui.cards[key] = card;
+        tray.append(card);
+    });
+
+    const map = el('div'); map.id = 'minimap-container';
+    map.append(minimap);
+    ui.toast = el('div', 'toast');
+    hud.append(top, goal, ui.hint, ui.sel, map, ui.toast, tray);
+    builtFor = state;
+}
+
+const COACH = [
+    `${TAP} A PILE OF BRICKS. YOUR CREW GOES TO WORK`,
+    `NOW ${TAP} GENERATOR BELOW, THEN THE STREET`,
+    'DRILLS MINE FOR YOU. FILL THE BAR, RAISE THE CLOCK',
+];
 
 export function updateHUD(state, callbacks) {
     const hud = document.getElementById('hud');
-    if (state.wallpaperMode) {
-        hud.style.opacity = '0';
-        hud.style.pointerEvents = 'none';
-        updateToast(state);
-        return;
-    }
-    hud.style.opacity = '1';
-    hud.style.pointerEvents = 'none'; // children opt back in via CSS; 'auto' here blocked every canvas click
+    if (builtFor !== state) build(state, callbacks);
+    hud.style.opacity = state.wallpaperMode ? '0' : '1';
 
-    updateResourceBar(state);
-    updateBuildMenu(state, callbacks);
-    updateColonistPanel(state, callbacks);
-    updateGameLog(state);
-    updateTimeDisplay(state);
+    for (const t of ResourceTypes) ui.res[t].textContent = short(state.resources[t] || 0);
+    ui.crew.textContent = `${state.colonists.length}/${bedCount(state)}`;
+    const free = state.colonists.filter(c => c.job === 'idle' && c.pathIndex >= c.pathCols.length).length;
+    ui.free.textContent = `${free} FREE`;
+    ui.free.hidden = !free;
+    ui.day.textContent = `DAY ${Math.floor(state.currentTick / 240) + 1}`;
+    ui.day.classList.toggle('night', !!state.isNight);
+
+    const p = clockProgress(state);
+    ui.goalFill.style.width = `${Math.round(p * 100)}%`;
+    const won = state.buildings.some(b => b.type === 'beacon');
+    ui.goalText.textContent = won ? 'THE CLOCK STANDS' : p >= 1 ? 'READY. BUILD THE STEAM CLOCK' : `STEAM CLOCK ${Math.floor(p * 100)}%`;
+
+    for (const key of BuildingTypes) {
+        const card = ui.cards[key];
+        card.classList.toggle('on', state.inputMode === 'build' && state.selectedBuildingType === key);
+        card.classList.toggle('dim', !canAfford(key, state));
+        card.classList.toggle('glow', key === 'beacon' && p >= 1 && !won);
+    }
+
+    // One line of help at a time: placing a building, then who is picked, then the first-game coach.
+    const picked = new Set(state.selectedColonistIds || []);
+    if (state.selectedColonistId) picked.add(state.selectedColonistId);
+    const one = picked.size === 1 ? selectedColonist(state) || state.colonists.find(c => picked.has(c.id)) : null;
+    let hint = '';
+    if (state.inputMode === 'build' && state.selectedBuildingType) {
+        hint = state.selectedBuildingType === 'drill' ? `${TAP} BESIDE A SUPPLY PILE` : `${TAP} THE STREET TO BUILD`;
+    } else if (picked.size) {
+        hint = `${one ? one.name.toUpperCase() : picked.size + ' PICKED'}: ${TAP} A PILE OR THE STREET`;
+    } else if (state.tutorialStep != null && COACH[state.tutorialStep]) {
+        hint = COACH[state.tutorialStep];
+    }
+    ui.hint.textContent = hint;
+    ui.hint.hidden = !hint;
+    ui.hint.classList.toggle('coach', !!hint && state.inputMode !== 'build' && !picked.size);
+
+    const b = state.buildings.find(k => k.id === state.selectedBuildingId);
+    ui.sel.hidden = !b;
+    if (b) ui.selText.textContent = `${BuildingType[b.type].name.toUpperCase()}: ${BuildingType[b.type].desc.toUpperCase()}`;
+
+    ui.toast.textContent = state.toastMessage?.text || '';
+    ui.toast.hidden = !state.toastMessage;
+
     updatePauseOverlay(state, callbacks);
     updateSaveIndicator(state);
     updateSettings(state, callbacks);
-    updateTutorial(state, callbacks);
-    updateToast(state);
-}
-
-function updateToast(state) {
-    let el = document.getElementById('toast-msg');
-    if (!el) {
-        el = document.createElement('div');
-        el.id = 'toast-msg';
-        document.body.appendChild(el);
-    }
-    if (state.toastMessage) {
-        el.textContent = state.toastMessage.text;
-        el.style.display = 'block';
-        el.style.opacity = Math.min(1, state.toastMessage.ticks / 20);
-    } else {
-        el.style.display = 'none';
-    }
-}
-
-function updateResourceBar(state) {
-    const resBar = document.getElementById('resource-bar');
-    resBar.textContent = '';
-    for (const t of ResourceTypes) {
-        const meta = RESOURCE_META[t] || { icon:'?', label:t };
-        const pill = document.createElement('span');
-        pill.className = 'res-pill';
-
-        const icon = document.createElement('span');
-        icon.className = 'res-icon';
-        icon.style.color = RES_COLORS[t] || 'var(--text-1)';
-        icon.textContent = meta.icon;
-        pill.appendChild(icon);
-
-        const val = document.createElement('span');
-        val.className = 'res-val';
-        val.textContent = state.resources[t] || 0;
-        pill.appendChild(val);
-
-        const lbl = document.createElement('span');
-        lbl.className = 'res-label';
-        lbl.textContent = meta.label;
-        pill.appendChild(lbl);
-
-        resBar.appendChild(pill);
-    }
-    const alive = document.createElement('span');
-    alive.style.cssText = 'margin-left:auto;font-size:11px;font-weight:700;color:var(--text-2)';
-    alive.textContent = `${state.colonists.length} colonists`;
-    resBar.appendChild(alive);
-}
-
-function updateBuildMenu(state, callbacks) {
-    const buildMenu = document.getElementById('build-menu');
-    if (!state.showBuildMenu) { buildMenu.style.display = 'none'; return; }
-    buildMenu.style.display = 'block';
-    buildMenu.textContent = '';
-
-    const title = document.createElement('div');
-    title.className = 'hud-title hud-yellow';
-    title.textContent = 'BUILD';
-    buildMenu.appendChild(title);
-
-    BuildingTypes.forEach((key, i) => {
-        const bt = BuildingType[key];
-        const sel = state.selectedBuildingType === key;
-        const btn = document.createElement('button');
-        btn.className = 'build-btn' + (sel ? ' selected' : '');
-        const num = document.createElement('span');
-        num.className = 'hud-pink';
-        num.textContent = `${i + 1}. `;
-        btn.appendChild(num);
-        btn.appendChild(document.createTextNode(bt.name + ' '));
-        const cost = document.createElement('span');
-        cost.className = 'cost';
-        cost.textContent = Object.entries(bt.cost).map(([r, a]) => {
-            const m = RESOURCE_META[r];
-            return m ? `${m.icon}${a}` : `${r}:${a}`;
-        }).join(' ');
-        btn.appendChild(cost);
-        btn.onclick = () => {
-            state.selectedBuildingType = key;
-            state.inputMode = 'build';
-            callbacks.onHudUpdate();
-        };
-        buildMenu.appendChild(btn);
-    });
-
-    buildMenu.appendChild(document.createElement('hr'));
-
-    const demBtn = document.createElement('button');
-    demBtn.className = 'build-btn demolish-btn' + (state.inputMode === 'demolish' ? ' selected' : '');
-    demBtn.textContent = 'X. DEMOLISH';
-    demBtn.onclick = () => { state.inputMode = 'demolish'; callbacks.onHudUpdate(); };
-    buildMenu.appendChild(demBtn);
-}
-
-function updateColonistPanel(state) {
-    const panel = document.getElementById('colonist-panel');
-    const n = new Set(state.selectedColonistIds || []);
-    if (state.selectedColonistId) n.add(state.selectedColonistId);
-    if (!n.size) { panel.style.display = 'none'; return; }
-    panel.style.display = 'block';
-    panel.className = 'corners';
-    panel.textContent = '';
-    const c = selectedColonist(state);
-    const head = document.createElement('div');
-    head.className = 'hud-panel-name';
-    head.textContent = n.size > 1 ? `${n.size} SELECTED` : c ? c.name : '';
-    panel.appendChild(head);
-    const hint = document.createElement('div');
-    hint.style.cssText = 'font-size:11px;color:var(--text-2);margin-top:4px';
-    hint.textContent = c && n.size === 1 ? c.job.toUpperCase() : 'Click ground to move, a resource to gather';
-    panel.appendChild(hint);
+    updateVictory(state, callbacks);
 }
 
 function createHR() { return document.createElement('hr'); }
 
-function updateGameLog(state) {
-    const logEl = document.getElementById('game-log');
-    logEl.textContent = '';
-    state.gameLog.slice(-3).forEach(m => {
-        const div = document.createElement('div');
-        div.textContent = m;
-        logEl.appendChild(div);
-    });
-}
-
-function updateTimeDisplay(state) {
-    const el = document.getElementById('time-display');
-    el.textContent = `Day ${Math.floor(state.currentTick / 240) + 1} | ${state.currentHour}:00 | ${state.isNight ? 'NIGHT' : 'DAY'}`;
+function updateVictory(state, callbacks) {
+    const box = document.getElementById('tutorial-overlay');   // the one centre-screen card slot
+    const show = state.victoryShown && !state.victoryDismissed;
+    box.style.display = show ? 'flex' : 'none';
+    if (!show || box.dataset.for === 'win') return;
+    box.dataset.for = 'win';
+    box.textContent = '';
+    const card = el('div', 'win-card');
+    const img = icon('beacon');
+    const keep = el('button', 'pause-action-btn primary', 'KEEP PLAYING');
+    keep.onclick = () => { state.victoryDismissed = true; state.isPaused = false; box.dataset.for = ''; callbacks.onHudUpdate(); };
+    const menu = el('button', 'pause-action-btn', 'MENU');
+    menu.onclick = () => window.location.reload();
+    card.append(img, el('div', 'win-title', 'THE STEAM CLOCK STANDS'),
+        el('div', 'win-sub', `DAY ${Math.floor(state.currentTick / 240) + 1}  ·  CREW OF ${state.colonists.length}`), keep, menu);
+    box.append(card);
 }
 
 function updatePauseOverlay(state, callbacks) {
     const el = document.getElementById('pause-overlay');
-    if (!state.isPaused || state.showSettings) {
+    if (!state.isPaused || state.showSettings || (state.victoryShown && !state.victoryDismissed)) {
         el.style.display = 'none';
         return;
     }
@@ -224,11 +210,13 @@ function updateSettings(state, callbacks) {
     ctrlTitle.textContent = 'CONTROLS';
     panel.appendChild(ctrlTitle);
 
-    const controls = [
-        ['WASD / Arrows','Pan camera'], ['Scroll / Pinch','Zoom'], ['Right-drag','Pan camera'],
-        ['B','Toggle build menu'], ['1-4','Select building'], ['X','Toggle demolish'],
-        ['Space','Pause/resume'], ['Ctrl+S','Save game'], ['Esc','Settings / cancel'],
-        ['Drag','Box select'], ['Click ground / resource','Move / gather'],
+    const controls = touch ? [
+        ['Tap a pile', 'Send the crew'], ['Tap crew, then a spot', 'Send just them'], ['Tap a card, then street', 'Build'],
+        ['Tap a building', 'See it, remove it'], ['Drag', 'Look around'], ['Pinch', 'Zoom'],
+    ] : [
+        ['Click a pile', 'Send the crew'], ['Click crew, then a spot', 'Send just them'], ['Drag a box', 'Pick several crew'],
+        ['Click a card or 1-4', 'Build'], ['Click a building, X', 'Remove it'], ['WASD / Arrows', 'Look around'],
+        ['Scroll', 'Zoom'], ['Space', 'Pause'], ['Ctrl+S', 'Save'], ['Esc', 'Cancel, or settings'],
     ];
     controls.forEach(([key, action]) => {
         const row = document.createElement('div');
@@ -255,7 +243,7 @@ function updateSettings(state, callbacks) {
         row.className = 'save-row';
         const label = document.createElement('span');
         label.style.cssText = s ? 'color:var(--text-1);font-size:12px' : 'color:var(--text-3);font-size:12px';
-        label.textContent = s ? `Slot ${i + 1} — Day ${s.dayCount}` : `Slot ${i + 1} — Empty`;
+        label.textContent = s ? `Slot ${i + 1}, day ${s.dayCount + 1}` : `Slot ${i + 1}, empty`;
         const btn = document.createElement('button');
         btn.className = 'save-btn';
         btn.textContent = 'SAVE';
@@ -300,89 +288,9 @@ function updateSettings(state, callbacks) {
     el.onclick = () => { state.showSettings = false; state.isPaused = false; callbacks.onHudUpdate(); };
 }
 
-function updateTutorial(state, callbacks) {
-    const el = document.getElementById('tutorial-overlay');
-    if (state.tutorialStep === null || state.tutorialStep === undefined) { el.style.display = 'none'; return; }
-    el.style.display = 'flex';
-    el.textContent = '';
-
-    const steps = [
-        { title:'COMMAND',   body:'Click a survivor, or drag a box around several. Click the ground to move them. Click a resource and they work it until you say otherwise.', hint:'Click a colonist' },
-        { title:'BUILD',     body:'Press B. A Generator makes power. A Drill next to a resource mines it for you, burning power. Shelters add beds, and a bed plus 10 food brings a new survivor each day.', hint:'Press B' },
-        { title:'THE BEACON', body:'Gather materials and power, then raise the Beacon. That is the whole game.', hint:'Click to dismiss' },
-    ];
-
-    const step = state.tutorialStep;
-    const data = steps[step] || steps[0];
-
-    const panel = document.createElement('div');
-    panel.className = 'tutorial-panel';
-
-    const header = document.createElement('div');
-    header.className = 'tut-header';
-    const counter = document.createElement('span');
-    counter.className = 'hud-muted-sm';
-    counter.textContent = `TUTORIAL ${step + 1}/${steps.length}`;
-    const skip = document.createElement('button');
-    skip.className = 'tut-skip';
-    skip.textContent = 'SKIP';
-    skip.onclick = e => { e.stopPropagation(); state.tutorialStep = null; callbacks.onHudUpdate(); };
-    header.appendChild(counter);
-    header.appendChild(skip);
-    panel.appendChild(header);
-
-    const titleEl = document.createElement('div');
-    titleEl.className = 'hud-big-title';
-    titleEl.style.fontSize = '24px';
-    titleEl.textContent = data.title;
-    panel.appendChild(titleEl);
-
-    const bodyEl = document.createElement('div');
-    bodyEl.style.cssText = 'font-size:14px;color:var(--text-1);text-align:center';
-    bodyEl.textContent = data.body;
-    panel.appendChild(bodyEl);
-
-    const hintEl = document.createElement('div');
-    hintEl.className = 'tut-hint';
-    hintEl.textContent = data.hint;
-    panel.appendChild(hintEl);
-
-    const dots = document.createElement('div');
-    dots.className = 'tut-dots';
-    for (let i = 0; i < steps.length; i++) {
-        const dot = document.createElement('span');
-        dot.className = 'tut-dot' + (i <= step ? ' active' : '');
-        dots.appendChild(dot);
-    }
-    panel.appendChild(dots);
-
-    // ponytail: only "click to continue"/"click to dismiss" steps advance on click.
-    // Steps that require a real action (select a colonist, press B, place a shelter)
-    // only advance via checkTutorialAdvance() below — no clicking past them.
-    const clickAdvances = data.hint === 'Click to continue' || data.hint === 'Click to dismiss';
-    if (clickAdvances) {
-        panel.onclick = () => {
-            if (step >= steps.length - 1) state.tutorialStep = null;
-            else state.tutorialStep = step + 1;
-            callbacks.onHudUpdate();
-        };
-    }
-
-    el.appendChild(panel);
-    if (clickAdvances) {
-        el.onclick = e => {
-            if (e.target === el) {
-                if (step >= steps.length - 1) state.tutorialStep = null;
-                else state.tutorialStep = step + 1;
-                callbacks.onHudUpdate();
-            }
-        };
-    }
-}
-
 export function checkTutorialAdvance(state, event) {
-    if (state.tutorialStep === null || state.tutorialStep === undefined) return;
     const step = state.tutorialStep;
-    if (step === 0 && event === 'colonistSelected') state.tutorialStep = 1;
-    else if (step === 1 && event === 'buildMenuOpened') state.tutorialStep = 2;
+    if (step === 0 && event === 'ordered') state.tutorialStep = 1;
+    else if (step === 1 && event === 'built') state.tutorialStep = 2;
+    else if (step === 2 && event === 'built') state.tutorialStep = null;
 }

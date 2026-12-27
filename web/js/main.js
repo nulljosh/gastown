@@ -4,13 +4,13 @@ import { createGameState, createColonist, gameLog, BuildingType, randomColonistN
 import { generateWorld, GRID_SIZE, TILE_SIZE, tileAt, worldToTile } from './world.js';
 import { Pathfinder } from './pathfinder.js';
 import { recruitTick, timeTick, machineTick, resourceTick, jobTick, placeBuilding, demolishBuilding,
-    wallpaperCameraTick, setDifficulty, demoTick } from './systems.js';
+    wallpaperCameraTick, setDifficulty, demoTick, snapSpot, canAfford, crewFor, orderGather, orderMove } from './systems.js';
 import { Camera } from './camera.js';
 import { renderWorld, renderMinimap } from './renderer.js';
 import { setupInput } from './input.js';
 import { updateHUD, checkTutorialAdvance } from './hud.js';
 import { saveGame, loadGame, listSlots, rebuildGrid } from './save.js';
-import { tickParticles, spawnBuildDust } from './particles.js';
+import { tickParticles, spawnBuildDust, spawnAtTile } from './particles.js';
 import { initTheme, toggleTheme, resolvedTheme } from './theme.js';
 
 let selectedDifficulty = 'medium';
@@ -53,6 +53,12 @@ function showMenu() {
     hud.style.display = 'none';
     canvas.style.cursor = 'default';
 
+    // ponytail: /app/?colony (QA and store pictures) skips the menu and stages a small working colony; &beacon raises the clock,
+    // &pick, &build and &tour show the other HUD states.
+    const q = new URLSearchParams(location.search);
+    if (q.has('colony')) { startGame(null); stageColony(q); return; }
+    if (q.has('film')) { startFilm(q.get('film')); return; }
+
     startGame(null, true); // live demo game as the menu background
 
     // ponytail: /app/?bg embeds just the attract-mode game (landing page hero)
@@ -70,11 +76,11 @@ function showMenu() {
         const btn = document.createElement('button');
         btn.className = 'menu-slot-btn' + (s ? '' : ' empty');
         if (s) {
-            btn.textContent = `SLOT ${i + 1} -- Day ${s.dayCount} | ${s.colonistCount} alive`;
+            btn.textContent = `SLOT ${i + 1}  ·  DAY ${s.dayCount + 1}  ·  CREW ${s.colonistCount}`;
             const slot = i + 1;
             btn.onclick = () => zoomIntoGame(slot);
         } else {
-            btn.textContent = `SLOT ${i + 1} -- EMPTY --`;
+            btn.textContent = `SLOT ${i + 1}  ·  EMPTY`;
             btn.disabled = true;
         }
         slotsContainer.appendChild(btn);
@@ -148,6 +154,11 @@ function startGame(loadSlot, demo = false) {
     const center = GRID_SIZE / 2;
     camera.x = center * TILE_SIZE;
     camera.y = center * TILE_SIZE;
+    if (!demo) {   // open on the crew, close enough to tap them on a phone
+        const lead = state.colonists[0];
+        if (lead) { camera.x = lead.col * TILE_SIZE + 16; camera.y = lead.row * TILE_SIZE + 16; }
+        camera.zoom = Math.min(window.innerWidth, window.innerHeight) < 600 ? 0.95 : 0.7;
+    }
     if (demo) {
         camera.zoom = new URLSearchParams(location.search).has('bg') ? 0.85 : 1.9; // the landing hero film wants it close
         Object.keys(state.resources).forEach(k => { state.resources[k] = (state.resources[k] || 0) + 400; });
@@ -175,7 +186,9 @@ function startGame(loadSlot, demo = false) {
     if (!demo) setupInput(canvas, camera, state, {
         onSelectEntity: (wx, wy) => selectEntity(wx, wy),
         onPlaceBuilding: (col, row) => handlePlace(col, row),
-        onDemolish: (wx, wy) => handleDemolish(wx, wy),
+        onGhost: (col, row) => { const at = snapSpot(state.selectedBuildingType, col, row, grid, state); state._ghost = at ? { ...at, ok: true } : { col, row, ok: false }; },
+        onPickBuilding: type => pickBuilding(type),
+        onRemoveSelected: () => removeSelected(),
         onBoxSelect: (start, end) => boxSelect(start, end),
         onSave: () => performSave(),
         onHudUpdate: () => updateHUD(state, hudCallbacks),
@@ -216,10 +229,73 @@ function freshWorld() {
     gameLog(state, 'Welcome to Gastown');
 }
 
+function stageColony(q) {
+    state.tutorialStep = q.has('tour') ? 0 : null;
+    state.autoSaveEnabled = false;
+    if (q.has('tour')) { updateHUD(state, hudCallbacks); return; }
+    const rich = q.has('beacon') || q.has('ready');
+    Object.assign(state.resources, { food: 40, materials: rich ? 9000 : 160, power: rich ? 1100 : 30 });
+    const home = state.colonists[0];
+    const put = (type, dc, dr) => {
+        const at = snapSpot(type, home.col + dc, home.row + dr, grid, state, 8);
+        return at && placeBuilding(type, at.col, at.row, grid, state, pathfinder);
+    };
+    put('shelter', -4, 2); put('generator', 3, 2); put('generator', 6, 2);
+    const dist = n => Math.abs(n.col - home.col) + Math.abs(n.row - home.row);
+    const ore = state.resourceNodes.filter(n => n.type === 'materials').sort((a, b) => dist(a) - dist(b));
+    for (const n of ore.slice(0, 2)) put('drill', n.col - home.col, n.row - home.row);
+    if (q.has('beacon')) put('beacon', 0, 4);
+    state.colonists.slice(0, 3).forEach(c => ore[0] && orderGather(c, ore[0], pathfinder));
+    for (let i = 0; i < 40; i++) { state.currentTick++; machineTick(state); jobTick(state); resourceTick(state); }
+    state.currentHour = q.has('night') ? 22 : 12; state.isNight = q.has('night');
+    if (q.has('pick')) { state.selectedColonistId = state.colonists[3].id; state.selectedColonistIds = new Set([state.colonists[3].id]); }
+    if (q.has('build')) pickBuilding('drill');
+    if (q.has('remove')) state.selectedBuildingId = state.buildings[0].id;
+    updateHUD(state, hudCallbacks);
+}
+
 const hudCallbacks = {
     onHudUpdate: () => updateHUD(state, hudCallbacks),
+    onPickBuilding: type => pickBuilding(type),
+    onRemoveSelected: () => removeSelected(),
+    onFindFree: () => {
+        const c = state.colonists.find(k => k.job === 'idle' && k.pathIndex >= k.pathCols.length);
+        if (c) { camera.x = c.col * TILE_SIZE + 16; camera.y = c.row * TILE_SIZE + 16; }
+    },
+    onNewGame: () => { setDifficulty(selectedDifficulty); startGame(null); },
     onSaveSlot: (slot) => performSave(slot),
 };
+
+// One step of the rules, in the order both platforms use.
+function simTick() {
+    machineTick(state);
+    jobTick(state);
+    resourceTick(state);
+    const joined = recruitTick(state);
+    if (joined) say(`${joined.name.toUpperCase()} JOINED THE CREW`);
+    demoTick(state, grid, pathfinder);
+    tickParticles();
+
+    if (!state.demoMode && checkVictory(state) && !state.victoryShown) {
+        state.victoryShown = true;
+        state.isPaused = true;
+        gameLog(state, 'THE STEAM CLOCK STANDS');
+    }
+
+    if (!state.demoMode && state.autoSaveEnabled && state.currentTick > 0 && state.currentTick % 60 === 0 && state.lastSaveSlot) {
+        performSave(state.lastSaveSlot);
+    }
+
+    if (!state.demoMode) updateHUD(state, hudCallbacks);
+}
+
+function paint(timestamp) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#182a6c';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    renderWorld(ctx, canvas, camera, grid, state);
+    if (Math.floor(timestamp / 16) % 10 === 0) renderMinimap(minimapCtx, minimapCanvas, grid, state, camera);
+}
 
 function gameLoop(timestamp, id) {
     if (!running || id !== loopId) return; // ponytail: one loop wins; demo loop dies on handoff
@@ -230,39 +306,8 @@ function gameLoop(timestamp, id) {
 
         camera.update(dt);
         wallpaperCameraTick(camera, state);
-
-        if (timeTick(dt, state)) {
-            machineTick(state);
-            jobTick(state);
-            resourceTick(state);
-            recruitTick(state);
-            demoTick(state, grid, pathfinder);
-            tickParticles();
-
-            // Victory check
-            if (!state.demoMode && checkVictory(state) && !state.victoryShown) {
-                state.victoryShown = true;
-                state.isPaused = true;
-                gameLog(state, 'THE STEAM CLOCK STANDS');
-                const elapsed = Math.floor(state.currentTick / 4 / 60);
-                state.toastMessage = { text: `Beacon raised in ${elapsed} minutes`, ticks: 300 };
-            }
-
-            if (!state.demoMode && state.autoSaveEnabled && state.currentTick > 0 && state.currentTick % 60 === 0 && state.lastSaveSlot) {
-                performSave(state.lastSaveSlot);
-            }
-
-            if (!state.demoMode) updateHUD(state, hudCallbacks);
-        }
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = resolvedTheme() === 'light' ? '#ececee' : '#0a0a0c';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        renderWorld(ctx, canvas, camera, grid, state);
-
-        if (Math.floor(timestamp / 16) % 10 === 0) {
-            renderMinimap(minimapCtx, minimapCanvas, grid, state, camera);
-        }
+        if (timeTick(dt, state)) simTick();
+        paint(timestamp);
     } catch (e) {
         console.error('Game loop error:', e);
     }
@@ -270,38 +315,100 @@ function gameLoop(timestamp, id) {
     requestAnimationFrame(ts => gameLoop(ts, id));
 }
 
-// One rule: click a colonist to pick them, click a resource to send the picked ones to gather,
-// click the ground to send them there. Selection stays until Esc.
+// ponytail: /app/?film=trailer or =letsplay (scripts/film.sh). The game does not run by the clock: the film
+// asks for each frame, so every recording is the same. Nothing else reads this.
+async function startFilm(which) {
+    let seed = 20261227;
+    Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    startGame(null);
+    running = false;
+    state.autoSaveEnabled = false;
+    state.tutorialStep = null;
+    let frame = 0;
+    const api = {
+        get state() { return state; }, get grid() { return grid; }, get camera() { return camera; }, get pathfinder() { return pathfinder; }, canvas,
+        tap: (col, row) => selectEntity(col * TILE_SIZE + 16, row * TILE_SIZE + 16),
+        tapCrew: c => selectEntity(c.col * TILE_SIZE + 16, c.row * TILE_SIZE + 10),
+        pick: pickBuilding, place: handlePlace, say,
+        tick(n) {
+            for (let i = 0; i < n && !state.isPaused; i++) {
+                state.currentTick++;
+                state.currentHour = Math.floor((state.currentTick % 240) / 10);
+                state.isNight = state.currentHour >= 20 || state.currentHour < 6;
+                simTick();
+            }
+        },
+        draw() { paint(frame++ * 160); updateHUD(state, hudCallbacks); },
+    };
+    const { makeFilm } = await import('./film.js');
+    window._film = makeFilm(api, which);
+}
+
+// The whole game is taps. Tap a supply pile and the crew goes to work it (systems.js crewFor says who).
+// Tap one of the crew first to send just them, to a pile or anywhere on the street.
+// Tap a building of yours to see it. Tap a build card, then the street.
+let toastTimer = 0;
+function say(text) {
+    state.toastMessage = { text };
+    clearTimeout(toastTimer);
+    const mine = state;
+    toastTimer = setTimeout(() => { if (state === mine) { state.toastMessage = null; updateHUD(state, hudCallbacks); } }, 2200);
+    updateHUD(state, hudCallbacks);
+}
+
 function pickedIds() {
     const ids = new Set(state.selectedColonistIds || []);
     if (state.selectedColonistId) ids.add(state.selectedColonistId);
     return [...ids];
 }
+function clearPicked() { state.selectedColonistId = null; state.selectedColonistIds = new Set(); }
 
 function selectEntity(wx, wy) {
+    const tile = worldToTile(wx, wy);
+    const picked = pickedIds();
+
     for (const c of state.colonists) {
         const cx = c.col * TILE_SIZE + TILE_SIZE / 2;
-        const cy = c.row * TILE_SIZE + TILE_SIZE / 2;
-        if (Math.abs(wx - cx) < 20 && Math.abs(wy - cy) < 20) {
-            state.selectedColonistId = c.id;
-            state.selectedColonistIds = new Set([c.id]);
-            checkTutorialAdvance(state, 'colonistSelected');
+        const cy = c.row * TILE_SIZE + TILE_SIZE / 2 - 6;
+        if (Math.abs(wx - cx) < 20 && Math.abs(wy - cy) < 22) {
+            const again = picked.length === 1 && picked[0] === c.id;
+            clearPicked();
+            if (!again) { state.selectedColonistId = c.id; state.selectedColonistIds = new Set([c.id]); }
+            state.selectedBuildingId = null;
             updateHUD(state, hudCallbacks);
             return;
         }
     }
-    const tile = worldToTile(wx, wy);
-    const node = state.resourceNodes.find(rn => rn.remaining > 0 &&
-        Math.abs(rn.col - tile.col) <= 1 && Math.abs(rn.row - tile.row) <= 1);
-    for (const id of pickedIds()) {
-        const c = state.colonists.find(k => k.id === id);
-        if (!c) continue;
-        const path = node ? pathfinder.findPathNear(c.col, c.row, node.col, node.row) : pathfinder.findPath(c.col, c.row, tile.col, tile.row);
-        if (!path.length) continue;
-        c.job = node ? 'gather' : 'idle';
-        c.pathCols = path.map(p => p.col);
-        c.pathRows = path.map(p => p.row);
-        c.pathIndex = 0;
+
+    // The pile itself, or (fat fingers) the nearest one a tile away, unless that tile is a building of yours.
+    const near = n => Math.max(Math.abs(n.col - tile.col), Math.abs(n.row - tile.row));
+    const node = state.resourceNodes.find(n => near(n) === 0) || (b ? null : state.resourceNodes.find(n => near(n) === 1));
+    if (node) {
+        const crew = crewFor(state, node, picked);
+        const sent = crew.filter(c => orderGather(c, node, pathfinder)).length;
+        if (sent) {
+            state._ping = { x: node.col * TILE_SIZE + 16, y: node.row * TILE_SIZE + 16 };
+            checkTutorialAdvance(state, 'ordered');
+            say(sent === 1 ? `${crew[0].name} IS ON IT` : `${sent} ON IT`);
+        } else say(crew.length ? 'NO WAY THERE' : 'EVERYONE IS ALREADY HERE');
+        clearPicked();
+        state.selectedBuildingId = null;
+        updateHUD(state, hudCallbacks);
+        return;
+    }
+
+    if (b && !picked.length) {
+        state.selectedBuildingId = state.selectedBuildingId === b.id ? null : b.id;
+        updateHUD(state, hudCallbacks);
+        return;
+    }
+
+    state.selectedBuildingId = null;
+    if (picked.length) {
+        const moved = state.colonists.filter(c => picked.includes(c.id) && orderMove(c, tile.col, tile.row, pathfinder)).length;
+        if (moved) state._ping = { x: tile.col * TILE_SIZE + 16, y: tile.row * TILE_SIZE + 16 };
+        else say('NO WAY THERE');
+        clearPicked();
     }
     updateHUD(state, hudCallbacks);
 }
@@ -312,45 +419,55 @@ function boxSelect(start, end) {
     const minY = Math.min(start.y, end.y);
     const maxY = Math.max(start.y, end.y);
 
-    state.selectedColonistIds = new Set();
-    state.selectedColonistId = null;
-
+    clearPicked();
     for (const c of state.colonists) {
         const cx = c.col * TILE_SIZE + TILE_SIZE / 2;
         const cy = c.row * TILE_SIZE + TILE_SIZE / 2;
-        if (cx >= minX && cx <= maxX && cy >= minY && cy <= maxY) {
-            state.selectedColonistIds.add(c.id);
-        }
+        if (cx >= minX && cx <= maxX && cy >= minY && cy <= maxY) state.selectedColonistIds.add(c.id);
     }
+    if (state.selectedColonistIds.size === 1) state.selectedColonistId = state.selectedColonistIds.values().next().value;
+    updateHUD(state, hudCallbacks);
+}
 
-    if (state.selectedColonistIds.size === 1) {
-        state.selectedColonistId = state.selectedColonistIds.values().next().value;
+// A build card: tap it, then tap the street. Tap it again to put it back.
+function pickBuilding(type) {
+    const bt = BuildingType[type];
+    if (state.inputMode === 'build' && state.selectedBuildingType === type) {
+        state.inputMode = 'normal'; state.selectedBuildingType = null; state._ghost = null;
+    } else if (!canAfford(type, state)) {
+        const short = Object.entries(bt.cost).filter(([res, amt]) => (state.resources[res] || 0) < amt)
+            .map(([res, amt]) => `${amt - (state.resources[res] || 0)} MORE ${res.toUpperCase()}`).join(' AND ');
+        say(`${bt.name.toUpperCase()} NEEDS ${short}`);
+        return;
+    } else {
+        state.inputMode = 'build'; state.selectedBuildingType = type; state._ghost = null;
+        clearPicked(); state.selectedBuildingId = null;
     }
-    if (state.selectedColonistIds.size > 0) checkTutorialAdvance(state, 'colonistSelected');
     updateHUD(state, hudCallbacks);
 }
 
 function handlePlace(col, row) {
-    if (!state.selectedBuildingType) return;
-    const model = placeBuilding(state.selectedBuildingType, col, row, grid, state, pathfinder);
-    if (model) {
-        const bt = BuildingType[state.selectedBuildingType];
-        spawnBuildDust(col, row, bt.size[0], bt.size[1]);
-        updateHUD(state, hudCallbacks);
+    const type = state.selectedBuildingType;
+    if (!type) return;
+    const at = snapSpot(type, col, row, grid, state);
+    const model = at && placeBuilding(type, at.col, at.row, grid, state, pathfinder);
+    if (!model) {
+        say(type === 'drill' ? 'A DRILL GOES BESIDE A SUPPLY PILE' : 'NO ROOM THERE. TRY THE STREET');
+        return;
     }
+    const bt = BuildingType[type];
+    spawnBuildDust(at.col, at.row, bt.size[0], bt.size[1]);
+    spawnAtTile(at.col, at.row, { text: bt.name.toUpperCase(), color: '#ffde5a', life: 36, size: 9 });
+    checkTutorialAdvance(state, 'built');
+    state.inputMode = 'normal'; state.selectedBuildingType = null; state._ghost = null;
+    updateHUD(state, hudCallbacks);
 }
 
-function handleDemolish(wx, wy) {
-    const tile = worldToTile(wx, wy);
-    for (const b of state.buildings) {
-        const bt = BuildingType[b.type];
-        const [w, h] = bt.size;
-        if (tile.col >= b.col && tile.col < b.col + w && tile.row >= b.row && tile.row < b.row + h) {
-            demolishBuilding(b.id, grid, state, pathfinder);
-            updateHUD(state, hudCallbacks);
-            return;
-        }
-    }
+function removeSelected() {
+    if (!state.selectedBuildingId) return;
+    demolishBuilding(state.selectedBuildingId, grid, state, pathfinder);
+    state.selectedBuildingId = null;
+    updateHUD(state, hudCallbacks);
 }
 
 function performSave(slot) {
@@ -358,7 +475,6 @@ function performSave(slot) {
     saveGame(targetSlot, state, grid);
     state.lastSaveSlot = targetSlot;
     state.showSaveIndicator = true;
-    gameLog(state, `Saved to slot ${targetSlot}`);
     updateHUD(state, hudCallbacks);
     setTimeout(() => { state.showSaveIndicator = false; updateHUD(state, hudCallbacks); }, 2000);
 }

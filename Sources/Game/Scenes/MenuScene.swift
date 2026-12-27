@@ -164,14 +164,12 @@ final class MenuScene: SKScene {
         loadMenuNodes.append(overlay)
         let lines = [
             ("How to play", true),
-            ("Click a survivor, or drag a box around a few", false),
-            ("Click the ground to send them there", false),
-            ("Click a resource and they work it until you say otherwise", false),
-            ("B opens build, 1-4 picks a building", false),
-            ("WASD pans, scroll zooms, Esc deselects", false),
-            ("Generators make power. Drills on a resource burn power to mine it.", false),
-            ("Shelters add beds. A bed and 10 food brings a survivor each day.", false),
-            ("Win: raise the Beacon.", false),
+            ("Tap a supply pile and your crew goes to work it", false),
+            ("Tap one of the crew first to send just them", false),
+            ("Tap a build card, then the street", false),
+            ("Generators make power. Drills beside a pile mine it for you.", false),
+            ("Shelters add beds. A bed and 10 food brings one more each day.", false),
+            ("Fill the bar and raise the Steam Clock to win.", false),
             ("Tap anywhere to go back", false),
         ]
         for (i, line) in lines.enumerated() {
