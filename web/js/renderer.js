@@ -105,11 +105,13 @@ export function renderWorld(ctx, canvas, camera, grid, state) {
         ctx.drawImage(bim, b.col * T, (b.row + h) * T - dh, dw, dh);
     }
 
-    // Crew
-    for (const c of state.colonists) {
+    // Crew, the lower ones drawn last so they stand in front
+    const slots = huddle(state);
+    for (const c of [...state.colonists].sort((a, b) => (a._renderY ?? a.row * T) - (b._renderY ?? b.row * T))) {
         if (c.col < bounds.minCol - 2 || c.col > bounds.maxCol + 2 || c.row < bounds.minRow - 2 || c.row > bounds.maxRow + 2) continue;
-        const targetX = c.col * T + T / 2;
-        const targetY = c.row * T + T / 2;
+        const [dx, dy] = slots.get(c.id) || [0, 0];
+        const targetX = c.col * T + T / 2 + dx;
+        const targetY = c.row * T + T / 2 + dy;
         if (c._renderX === undefined) { c._renderX = targetX; c._renderY = targetY; }
         c._renderX += (targetX - c._renderX) * 0.25;
         c._renderY += (targetY - c._renderY) * 0.25;
@@ -188,6 +190,22 @@ export function renderWorld(ctx, canvas, camera, grid, state) {
         ctx.restore();
     }
     renderRain(ctx, canvas, state.isNight);
+}
+
+// People standing on one square fan out around it, so four never look like one, and a pile under them stays
+// in sight. Same table as ColonistNode.huddle.
+const HUDDLE = [[-15, -3], [15, -3], [-9, 13], [9, 13], [0, -19], [-23, 9], [23, 9], [0, 22]];
+export function huddle(state) {
+    const at = new Map(), slots = new Map();
+    for (const c of state.colonists) {
+        if (c.pathIndex < c.pathCols.length) continue;
+        const k = `${c.col},${c.row}`;
+        if (!at.has(k)) at.set(k, []);
+        at.get(k).push(c.id);
+    }
+    const piles = new Set(state.resourceNodes.map(n => `${n.col},${n.row}`));
+    for (const [k, ids] of at) if (ids.length > 1 || piles.has(k)) ids.forEach((id, i) => slots.set(id, HUDDLE[i % HUDDLE.length]));
+    return slots;
 }
 
 // Vancouver rain: light, always, a little heavier at night. Screen space, so it never pans.

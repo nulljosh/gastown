@@ -1,0 +1,50 @@
+{
+ "hi": {
+  "s": 9.69,
+  "text": "Okay, hi. So this is my first day in Gastown, and, um, it's raining. I've got four people, and a clock that doesn't work."
+ },
+ "marks": {
+  "s": 4.17,
+  "text": "See the little yellow marks? That means they're waiting on me. No pressure."
+ },
+ "tap": {
+  "s": 5.35,
+  "text": "So I tap the bricks, and... oh, they all just go. Nice."
+ },
+ "bricks": {
+  "s": 6.16,
+  "text": "The bricks are adding up. That's most of the job, honestly. I tap a thing, people walk to it."
+ },
+ "generator": {
+  "s": 5.8,
+  "text": "Now a generator. Tap the card, then the street. It just sits there making power."
+ },
+ "drill": {
+  "s": 7.12,
+  "text": "And a drill, right beside the pile. That one digs all by itself, so my crew can go and do something else."
+ },
+ "one": {
+  "s": 6.17,
+  "text": "If I only want one person, I tap them first. You, go get apples. Thank you."
+ },
+ "shelter": {
+  "s": 5.64,
+  "text": "Shelter next. A spare bed and some food, and somebody new turns up tomorrow."
+ },
+ "grow": {
+  "s": 5.7,
+  "text": "From here it's more of everything. More drills, more power, more hands."
+ },
+ "bar": {
+  "s": 3.4,
+  "text": "That bar at the top is the clock. Watch it creep."
+ },
+ "ready": {
+  "s": 4.25,
+  "text": "Okay. Enough bricks, enough power. Moment of truth."
+ },
+ "won": {
+  "s": 7.1,
+  "text": "There it is! The Steam Clock. I built that. Well, they built that."
+ }
+}

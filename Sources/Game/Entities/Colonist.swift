@@ -46,6 +46,22 @@ final class ColonistNode: SKSpriteNode {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// People standing on one square fan out around it, so four never look like one, and a pile under them
+    /// stays in sight. Same table as huddle() in web/js/renderer.js (y points down there, up here).
+    static func huddle(_ colonists: [ColonistModel], piles: [ResourceModel]) -> [UUID: CGVector] {
+        let table: [(CGFloat, CGFloat)] = [(-15, -3), (15, -3), (-9, 13), (9, 13), (0, -19), (-23, 9), (23, 9), (0, 22)]
+        let standing = Dictionary(grouping: colonists.filter { !$0.hasPath }) { [$0.col, $0.row] }
+        let covered = Set(piles.map { [$0.col, $0.row] })
+        var slots: [UUID: CGVector] = [:]
+        for (square, people) in standing where people.count > 1 || covered.contains(square) {
+            for (i, person) in people.enumerated() {
+                let (dx, dy) = table[i % table.count]
+                slots[person.id] = CGVector(dx: dx, dy: -dy)
+            }
+        }
+        return slots
+    }
+
     /// Picked, free or working: the three things you need to see at a glance.
     func update(model: ColonistModel, picked: Bool, showFree: Bool) {
         ring.isHidden = !picked

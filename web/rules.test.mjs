@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { createGameState, createColonist, checkVictory } from './js/state.js';
-import { machineTick, resourceTick, recruitTick, canPlace, placeBuilding } from './js/systems.js';
+import { machineTick, resourceTick, recruitTick, canPlace, placeBuilding, tapTarget } from './js/systems.js';
 import { Pathfinder } from './js/pathfinder.js';
 import { GRID_SIZE, TileType } from './js/world.js';
 
@@ -80,4 +80,21 @@ test('a building snaps to the nearest spot, a drill to a pile', () => {
 test('clock progress is the lesser of its two costs', () => {
     const s = createGameState(); s.resources.materials = 8000; s.resources.power = 250;
     assert.equal(clockProgress(s), 0.25);
+});
+
+test('a tap finds a person, a pile, a building or the street', () => {
+    const s = createGameState();
+    s.resourceNodes = [node(5, 5)];
+    s.buildings.push({ id: 'b', type: 'generator', col: 6, row: 5 });
+    s.colonists.push(createColonist('A', 9, 9));
+    const at = (col, row, dx = 16, dy = 16) => tapTarget(s, col * 32 + dx, row * 32 + dy);
+    assert.equal(at(5, 5).pile.col, 5);
+    assert.equal(at(4, 4).pile.col, 5, 'one square off still finds the pile');
+    assert.equal(at(6, 5).building.id, 'b', 'your building beats the pile beside it');
+    assert.equal(at(9, 9).crew.name, 'A');
+    const ground = at(20, 20);
+    assert.ok(!ground.crew && !ground.pile && !ground.building && ground.col === 20 && ground.row === 20);
+    Object.assign(s.colonists[0], { col: 5, row: 5, _renderX: 5 * 32 + 1, _renderY: 5 * 32 + 13 });
+    assert.equal(at(5, 5).pile.col, 5, 'the pile keeps its middle');
+    assert.equal(at(5, 5, 1, 7).crew.name, 'A', 'the person standing beside it can still be picked');
 });

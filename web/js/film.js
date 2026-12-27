@@ -7,7 +7,8 @@ import { canAfford, bedCount } from './systems.js';
 
 const T = TILE_SIZE, REAL = 1 / 6;
 
-export function makeFilm(api, which) {
+export async function makeFilm(api, which) {
+    const voice = await fetch(new URL('./film-voice.json', import.meta.url)).then(r => r.json());
     const { state, camera, canvas } = api;
     const count = t => state.buildings.filter(b => b.type === t).length;
     const dist = (a, b) => Math.abs(a.col - b.col) + Math.abs(a.row - b.row);
@@ -21,6 +22,7 @@ export function makeFilm(api, which) {
             background:#ffde5a; color:#0a0c1c; border:3px solid #0a0c1c; border-radius:14px; box-shadow:0 5px 0 #0a0c1c;
             font:700 26px/1.2 'Gastown Sans',sans-serif; letter-spacing:.04em; text-align:center; white-space:pre-line; }
         .film-cap:empty { display:none; }
+        .film-cap.say { background:#1b2452; color:#f0f6ff; font-size:22px; max-width:760px; white-space:normal; }
         .film-tap { position:fixed; z-index:61; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%;
             border:5px solid #fff; background:rgba(255,255,255,.35); box-shadow:0 0 0 3px #0a0c1c; pointer-events:none; }
         .film-end { position:fixed; inset:0; z-index:70; display:grid; place-content:center; gap:18px; text-align:center;
@@ -32,14 +34,18 @@ export function makeFilm(api, which) {
     const capEl = document.createElement('div'); capEl.className = 'film-cap';
     const tapEl = document.createElement('div'); tapEl.className = 'film-tap'; tapEl.hidden = true;
     document.body.append(capEl, tapEl);
-    const cap = text => { capEl.textContent = text || ''; };
+    const cap = text => { capEl.classList.remove('say'); capEl.textContent = text || ''; };
+    // What the sound track plays and when, in frames: the narration and the clock's whistle.
+    const cues = [];
+    let shot = 0, talkEnd = 0;
 
-    let tapLife = 0;
-    const finger = (x, y) => { tapEl.style.left = x + 'px'; tapEl.style.top = y + 'px'; tapEl.hidden = false; tapLife = 9; };
-    const screenOf = (col, row) => {
-        const k = canvas.clientWidth / canvas.width, p = camera.worldToScreen(col * T + T / 2, row * T + T / 2, canvas);
+    let tapLife = 0, fast = false;   // no finger while the film is sped up: it would never leave the screen
+    const finger = (x, y) => { if (fast) return; tapEl.style.left = x + 'px'; tapEl.style.top = y + 'px'; tapEl.hidden = false; tapLife = 9; };
+    const screenAt = (x, y) => {
+        const k = canvas.clientWidth / canvas.width, p = camera.worldToScreen(x, y, canvas);
         return [p.x * k, p.y * k];
     };
+    const screenOf = (col, row) => screenAt(col * T + T / 2, row * T + T / 2);
 
     // The player's three moves.
     const tap = (col, row) => { finger(...screenOf(col, row)); api.tap(col, row); };
@@ -64,6 +70,15 @@ export function makeFilm(api, which) {
             yield;
         }
     }
+
+    function* over() { while (shot < talkEnd) yield* run(1); }
+    function* say(id) {
+        yield* over();
+        cues.push({ id, frame: shot });
+        cap(voice[id].text); capEl.classList.add('say');
+        talkEnd = shot + Math.ceil(voice[id].s * 24) + 8;
+    }
+    const whistle = () => cues.push({ id: 'whistle', frame: shot });
 
     const pile = (type, from = home) => state.resourceNodes.filter(n => n.type === type && n.remaining > 0).sort((a, b) => dist(a, from) - dist(b, from))[0];
     const free = () => state.colonists.filter(c => c.job === 'idle' && c.pathIndex >= c.pathCols.length);
@@ -99,10 +114,12 @@ export function makeFilm(api, which) {
     }
     function* play(until, speed, most, every = 60) {
         let last = state.currentTick;
+        fast = speed > 1;
         for (let i = 0; i < most && !until(); i++) {
             if (state.currentTick - last >= every) { last = state.currentTick; think(); }
             yield* run(1, speed);
         }
+        fast = false;
     }
 
     function* ending(lines) {
@@ -113,7 +130,7 @@ export function makeFilm(api, which) {
         const u = document.createElement('small'); u.textContent = lines[1];
         end.append(img, b, s, u); document.body.append(end);
         tapEl.hidden = true; cap('');
-        for (let i = 0; i < 96; i++) yield;
+        for (let i = 0; i < 110; i++) yield;
     }
 
     const won = () => state.victoryShown;
@@ -121,37 +138,39 @@ export function makeFilm(api, which) {
 
     function* letsplay() {
         cut(home.col, home.row, 0.62);
-        cap('FOUR PEOPLE. ONE WET STREET.'); yield* run(60);
-        cap('THE YELLOW MARKS MEAN\nTHEY ARE WAITING FOR YOU.'); yield* run(72);
-        cap('TAP A PILE OF BRICKS.'); yield* run(30);
-        tap(bricks.col, bricks.row); yield* run(40);
-        cap('EVERYONE FREE GOES TO WORK.'); pan(bricks.col, bricks.row); yield* run(120);
-        cap('BRICKS COME IN AT THE TOP.'); yield* run(96, 0.5);
-        cap('A GENERATOR MAKES POWER.\nTAP THE CARD, THEN THE STREET.'); pan(home.col, home.row); yield* run(60);
+        yield* say('hi');
+        yield* say('marks');
+        yield* say('tap'); yield* run(44);
+        tap(bricks.col, bricks.row); yield* run(30); pan(bricks.col, bricks.row); yield* over(); yield* run(60);
+        yield* say('bricks'); yield* run(96, 0.5); yield* over();
+        yield* say('generator'); pan(home.col, home.row); yield* run(56);
         card('generator'); yield* run(30);
-        place(home.col + 3, home.row + 3); spot = 2; yield* run(84);
-        cap('NOW A DRILL BESIDE THE BRICKS.'); yield* play(() => canAfford('drill', state), 1, 400, 9999);
-        pan(bricks.col, bricks.row); yield* run(30);
+        place(home.col + 3, home.row + 3); spot = 2; yield* over(); yield* run(36);
+        yield* play(() => canAfford('drill', state), 1, 400, 9999);
+        yield* say('drill'); pan(bricks.col, bricks.row); yield* run(40);
         card('drill'); yield* run(30);
-        place(bricks.col, bricks.row); yield* run(72);
-        cap('THE DRILL MINES BY ITSELF.\nSO THE CREW CAN MOVE ON.'); yield* run(96, 0.5);
+        place(bricks.col, bricks.row); yield* over(); yield* run(72, 0.5);
         if (apples) {
-            cap('TAP ONE PERSON, THEN THE APPLES.'); pan(apples.col, apples.row, 0.75); yield* run(48);
+            yield* say('one'); pan(apples.col, apples.row, 0.75); yield* run(56);
             const c = [...state.colonists].sort((a, b) => dist(a, apples) - dist(b, apples))[0];
-            finger(...screenOf(c.col, c.row)); api.tapCrew(c); yield* run(30);
-            tap(apples.col, apples.row); yield* run(96);
+            const x = c._renderX ?? (c.col + 0.5) * T, y = (c._renderY ?? (c.row + 0.5) * T) - 6;
+            finger(...screenAt(x, y)); api.tapAt(x, y); yield* run(30);
+            tap(apples.col, apples.row); yield* over(); yield* run(48);
         }
-        cap('A SHELTER ADDS FOUR BEDS.\nA BED AND TEN FOOD BRING SOMEONE NEW.'); pan(home.col, home.row, 0.75);
+        yield* say('shelter'); pan(home.col, home.row, 0.75);
         yield* play(() => canAfford('shelter', state), 1, 300, 9999);
         card('shelter'); yield* run(30);
-        place(home.col - 3, home.row + 3); spot = 1; yield* run(96);
-        cap('THAT IS THE WHOLE GAME.\nNOW WATCH IT GROW.'); pan(home.col, home.row, 1.15); yield* run(72);
-        cap('MORE DRILLS. MORE POWER. MORE HANDS.'); yield* play(() => state.colonists.length >= 8, 4, 500);
-        cap(''); yield* play(() => state.resources.materials >= 4000, 6, 700);
-        cap('THE BAR AT THE TOP FILLS.'); yield* play(() => canAfford('beacon', state), 6, 900);
-        cap('ENOUGH FOR THE STEAM CLOCK.'); pan(home.col, home.row + 3, 0.6); yield* run(72);
-        think(); yield* run(20);
-        cap(''); yield* run(120, 0);
+        place(home.col - 3, home.row + 3); spot = 1; yield* over(); yield* run(36);
+        yield* say('grow'); pan(home.col, home.row, 1.15); yield* run(72);
+        yield* play(() => state.colonists.length >= 8, 4, 500);
+        yield* over();
+        yield* play(() => state.resources.materials >= 4000, 6, 700);
+        yield* say('bar');
+        yield* play(() => canAfford('beacon', state), 6, 900);
+        yield* play(() => canAfford('beacon', state), 40, 2000);
+        yield* say('ready'); pan(home.col, home.row + 3, 0.6); yield* over();
+        think(); whistle(); yield* run(84);
+        yield* say('won'); yield* over(); yield* run(48, 0);
         yield* ending(['PLAY IT FREE, RIGHT NOW.', 'GASTOWN.JAYBULB.COM']);
     }
 
@@ -174,14 +193,21 @@ export function makeFilm(api, which) {
         yield* play(() => false, 8, 80);
         cap(''); yield* play(() => canAfford('beacon', state), 40, 400);
         cap('RAISE THE STEAM CLOCK.'); cut(home.col, home.row + 3, 0.6); yield* run(40);
-        think(); yield* run(110, 0);
+        think(); whistle(); yield* run(110, 0);
         yield* ending(['FREE IN YOUR BROWSER. ON IPHONE AND MAC.', 'GASTOWN.JAYBULB.COM']);
     }
 
     const film = (which === 'trailer' ? trailer : letsplay)();
     api.draw();
     return {
-        step() { const r = film.next(); api.draw(); return !r.done; },
+        cues,
+        step() {
+            const r = film.next();
+            shot++;
+            if (capEl.classList.contains('say') && shot >= talkEnd) cap('');
+            api.draw();
+            return !r.done;
+        },
         get tick() { return state.currentTick; },
     };
 }

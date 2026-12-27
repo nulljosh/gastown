@@ -6,6 +6,7 @@ The game is the same size and a lot easier to play. Nothing was cut from the rul
 
 - **One tap sends the crew.** Tap a supply pile and everyone who is free walks over and works it. If everyone is busy, the nearest one comes. You can still tap one person first to send only them.
 - **Build cards.** The four buildings sit at the bottom of the screen all the time. Tap a card, then the street. The building lands on the nearest spot that fits, and a drill lands beside the nearest pile. A dim card says what it still needs.
+- **Crews you can count.** People standing on one square fan out around it, so four no longer look like one and the pile under them stays in sight.
 - **Remove.** Tap a building of yours to see what it does and remove it. Demolish mode and the B key are gone.
 - **A goal you can see.** A bar across the top shows how close the Steam Clock is.
 - **FREE.** A yellow chip counts the people waiting for an order and jumps to one. They also carry a yellow mark over their heads.

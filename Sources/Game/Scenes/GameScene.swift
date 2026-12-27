@@ -237,6 +237,7 @@ final class GameScene: SKScene {
     /// the selection, and on a Mac the building you are placing follows the pointer.
     private func moveNodes() {
         let picked = gameState.pickedIds
+        let slots = ColonistNode.huddle(gameState.colonists, piles: gameState.resourceNodes)
         for model in gameState.colonists {
             // New arrivals get a body the first frame they exist.
             let node = colonistNodes[model.id] ?? {
@@ -247,7 +248,9 @@ final class GameScene: SKScene {
                 return n
             }()
             if !gameState.isPaused {
-                node.moveToward(target: tileMap.worldPosition(col: model.col, row: model.row), speed: 2.4)
+                let square = tileMap.worldPosition(col: model.col, row: model.row), slot = slots[model.id] ?? .zero
+                node.moveToward(target: CGPoint(x: square.x + slot.dx, y: square.y + slot.dy), speed: 2.4)
+                node.zPosition = 10 - node.position.y * 0.00001   // the lower ones stand in front
             }
             node.update(model: model, picked: picked.contains(model.id), showFree: !gameState.isMenuBackdrop)
         }
@@ -389,14 +392,22 @@ final class GameScene: SKScene {
     private func selectEntity(at location: CGPoint) {
         let gs = gameState
         let picked = gs.pickedIds
-        for (id, node) in colonistNodes where node.frame.insetBy(dx: -6, dy: -6).contains(location) {
-            let again = picked == [id]
+        let t = tileMap.tilePosition(worldX: location.x, worldY: location.y)
+        // People huddle around a square, so the closest one wins, and a pile keeps its own middle.
+        func far(_ p: CGPoint) -> CGFloat { hypot(location.x - p.x, location.y - p.y) }
+        let onPile = gs.resourceNodes.contains { $0.col == t.col && $0.row == t.row }
+        let pileFar = onPile ? far(tileMap.worldPosition(col: t.col, row: t.row)) : .infinity
+        let hit = colonistNodes
+            .filter { $0.value.frame.insetBy(dx: -6, dy: -6).contains(location) }
+            .map { (id: $0.key, far: far(CGPoint(x: $0.value.position.x, y: $0.value.position.y + 6))) }
+            .min { $0.far < $1.far }
+        if let hit, hit.far < pileFar {
+            let again = picked == [hit.id]
             gs.clearPicked()
-            if !again { gs.selectedColonistIds = [id]; gs.selectedColonistId = id }
+            if !again { gs.selectedColonistIds = [hit.id]; gs.selectedColonistId = hit.id }
             gs.selectedBuildingId = nil
             return
         }
-        let t = tileMap.tilePosition(worldX: location.x, worldY: location.y)
         let building = gs.buildings.first { b in
             let ts = b.type.tileSize
             return t.col >= b.col && t.col < b.col + ts.w && t.row >= b.row && t.row < b.row + ts.h

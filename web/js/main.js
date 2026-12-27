@@ -4,7 +4,7 @@ import { createGameState, createColonist, gameLog, BuildingType, randomColonistN
 import { generateWorld, GRID_SIZE, TILE_SIZE, tileAt, worldToTile } from './world.js';
 import { Pathfinder } from './pathfinder.js';
 import { recruitTick, timeTick, machineTick, resourceTick, jobTick, placeBuilding, demolishBuilding,
-    wallpaperCameraTick, setDifficulty, demoTick, snapSpot, canAfford, crewFor, orderGather, orderMove } from './systems.js';
+    wallpaperCameraTick, setDifficulty, demoTick, snapSpot, canAfford, tapTarget, crewFor, orderGather, orderMove } from './systems.js';
 import { Camera } from './camera.js';
 import { renderWorld, renderMinimap } from './renderer.js';
 import { setupInput } from './input.js';
@@ -324,7 +324,7 @@ async function startFilm(which) {
     const api = {
         get state() { return state; }, get grid() { return grid; }, get camera() { return camera; }, get pathfinder() { return pathfinder; }, canvas,
         tap: (col, row) => selectEntity(col * TILE_SIZE + 16, row * TILE_SIZE + 16),
-        tapCrew: c => selectEntity(c.col * TILE_SIZE + 16, c.row * TILE_SIZE + 10),
+        tapAt: selectEntity,
         pick: pickBuilding, place: handlePlace, say,
         tick(n) {
             for (let i = 0; i < n && !state.isPaused; i++) {
@@ -337,7 +337,16 @@ async function startFilm(which) {
         draw() { paint(frame++ * 160); updateHUD(state, hudCallbacks); },
     };
     const { makeFilm } = await import('./film.js');
-    window._film = makeFilm(api, which);
+    window._film = await makeFilm(api, which);
+
+    // &live: play it in front of someone, in real time and with the sound, without a recorder asking for frames.
+    if (new URLSearchParams(location.search).has('live')) {
+        let played = 0;
+        const timer = setInterval(() => {
+            if (!window._film.step()) clearInterval(timer);
+            for (; played < window._film.cues.length; played++) new Audio(`voice/${window._film.cues[played].id}.mp3`).play().catch(() => {});
+        }, 1000 / 24);
+    }
 }
 
 // The whole game is taps. Tap a supply pile and the crew goes to work it (systems.js crewFor says who).
@@ -360,25 +369,18 @@ function pickedIds() {
 function clearPicked() { state.selectedColonistId = null; state.selectedColonistIds = new Set(); }
 
 function selectEntity(wx, wy) {
-    const tile = worldToTile(wx, wy);
+    const { crew: hit, pile: node, building, col, row } = tapTarget(state, wx, wy);
     const picked = pickedIds();
 
-    for (const c of state.colonists) {
-        const cx = c.col * TILE_SIZE + TILE_SIZE / 2;
-        const cy = c.row * TILE_SIZE + TILE_SIZE / 2 - 6;
-        if (Math.abs(wx - cx) < 20 && Math.abs(wy - cy) < 22) {
-            const again = picked.length === 1 && picked[0] === c.id;
-            clearPicked();
-            if (!again) { state.selectedColonistId = c.id; state.selectedColonistIds = new Set([c.id]); }
-            state.selectedBuildingId = null;
-            updateHUD(state, hudCallbacks);
-            return;
-        }
+    if (hit) {
+        const again = picked.length === 1 && picked[0] === hit.id;
+        clearPicked();
+        if (!again) { state.selectedColonistId = hit.id; state.selectedColonistIds = new Set([hit.id]); }
+        state.selectedBuildingId = null;
+        updateHUD(state, hudCallbacks);
+        return;
     }
 
-    // The pile itself, or (fat fingers) the nearest one a tile away, unless that tile is a building of yours.
-    const near = n => Math.max(Math.abs(n.col - tile.col), Math.abs(n.row - tile.row));
-    const node = state.resourceNodes.find(n => near(n) === 0) || (b ? null : state.resourceNodes.find(n => near(n) === 1));
     if (node) {
         const crew = crewFor(state, node, picked);
         const sent = crew.filter(c => orderGather(c, node, pathfinder)).length;
@@ -393,16 +395,16 @@ function selectEntity(wx, wy) {
         return;
     }
 
-    if (b && !picked.length) {
-        state.selectedBuildingId = state.selectedBuildingId === b.id ? null : b.id;
+    if (building && !picked.length) {
+        state.selectedBuildingId = state.selectedBuildingId === building.id ? null : building.id;
         updateHUD(state, hudCallbacks);
         return;
     }
 
     state.selectedBuildingId = null;
     if (picked.length) {
-        const moved = state.colonists.filter(c => picked.includes(c.id) && orderMove(c, tile.col, tile.row, pathfinder)).length;
-        if (moved) state._ping = { x: tile.col * TILE_SIZE + 16, y: tile.row * TILE_SIZE + 16 };
+        const moved = state.colonists.filter(c => picked.includes(c.id) && orderMove(c, col, row, pathfinder)).length;
+        if (moved) state._ping = { x: col * TILE_SIZE + 16, y: row * TILE_SIZE + 16 };
         else say('NO WAY THERE');
         clearPicked();
     }

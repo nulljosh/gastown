@@ -1,7 +1,7 @@
 // Game systems: time, machines, gathering, building, orders, recruits
 
 import { gameLog, createBuilding, createColonist, BuildingType, randomColonistName } from './state.js';
-import { TileType, tileAt, setTile } from './world.js';
+import { TileType, TILE_SIZE, tileAt, setTile } from './world.js';
 
 // TimeSystem -- uses real clock for day/night in wallpaper mode
 export const TICKS_PER_DAY = 240;
@@ -173,6 +173,27 @@ export function jobTick(state) {
         c.row = c.pathRows[c.pathIndex];
         c.pathIndex++;
     }
+}
+
+// What a tap lands on: a person, a supply pile, one of your buildings, or else the street.
+// People huddle around a square, so the closest one wins, and a pile keeps its own middle. A pile one
+// square away still counts (fat fingers), unless that square is a building of yours.
+export function tapTarget(state, wx, wy) {
+    const col = Math.floor(wx / TILE_SIZE), row = Math.floor(wy / TILE_SIZE);
+    const far = (x, y) => Math.hypot(wx - x, wy - y);
+    const under = state.resourceNodes.find(n => n.col === col && n.row === row);
+    let crew = null, best = under ? far((col + 0.5) * TILE_SIZE, (row + 0.5) * TILE_SIZE) : Infinity;
+    for (const c of state.colonists) {
+        const x = c._renderX ?? (c.col + 0.5) * TILE_SIZE, y = (c._renderY ?? (c.row + 0.5) * TILE_SIZE) - 6;
+        if (Math.abs(wx - x) < 20 && Math.abs(wy - y) < 22 && far(x, y) < best) { best = far(x, y); crew = c; }
+    }
+    if (crew) return { crew, col, row };
+    const building = state.buildings.find(b => {
+        const [w, h] = BuildingType[b.type].size;
+        return col >= b.col && col < b.col + w && row >= b.row && row < b.row + h;
+    });
+    const pile = under || (building ? undefined : state.resourceNodes.find(n => Math.max(Math.abs(n.col - col), Math.abs(n.row - row)) === 1));
+    return { pile, building: pile ? undefined : building, col, row };
 }
 
 // Orders. A tap on a supply pile is the order, and this says who answers it: the ones you picked,
