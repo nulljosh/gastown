@@ -1,8 +1,8 @@
 // The 2.0 rules: orders gather, machines run on their own, beds gate recruits, the Beacon wins.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { createGameState, createColonist, checkVictory } from './js/state.js';
-import { machineTick, resourceTick, recruitTick, canPlace, placeBuilding, tapTarget } from './js/systems.js';
+import { createGameState, createColonist, checkVictory, pendingPick, takePick, costOf } from './js/state.js';
+import { machineTick, resourceTick, recruitTick, canPlace, placeBuilding, tapTarget, demolishBuilding } from './js/systems.js';
 import { Pathfinder } from './js/pathfinder.js';
 import { GRID_SIZE, TileType } from './js/world.js';
 
@@ -42,15 +42,39 @@ test('no bed, no recruit; a shelter opens four beds', () => {
     assert.equal(s.resources.food, 90);
 });
 
-test('the Beacon is the win', () => {
-    const s = createGameState();
-    assert.ok(!checkVictory(s));
-    s.buildings.push({ id: 'x', type: 'beacon', col: 0, row: 0 });
-    assert.ok(checkVictory(s));
+test('the clock rises in three stages, offers two picks, and then wins', () => {
+    const s = createGameState(); const g = grid(); const pf = new Pathfinder(); pf.buildGraph(g);
+    Object.assign(s.resources, { materials: 9000, power: 2000 });
+    assert.ok(placeBuilding('beacon', 10, 10, g, s, pf));
+    assert.equal(pendingPick(s).length, 3);
+    assert.ok(!takePick(s, 'bits'), 'not on offer yet');
+    assert.ok(takePick(s, 'cheap'));
+    assert.equal(pendingPick(s), null);
+    assert.equal(costOf('generator', s).materials, 8);
+    assert.ok(!canPlace('beacon', 20, 20, g, s), 'only one clock');
+    assert.ok(raiseClock(s));
+    assert.ok(takePick(s, 'door') && !checkVictory(s));
+    assert.ok(raiseClock(s));
+    assert.ok(checkVictory(s) && !raiseClock(s));
+    assert.equal(s.resources.materials, 1000);
+    assert.equal(s.resources.power, 1000);
+});
+
+test('a drill touching a generator digs half as much again', () => {
+    const run = beside => {
+        const s = createGameState(); Object.assign(s.resources, { materials: 0, power: 100 });
+        s.resourceNodes = [node(10, 10)];
+        s.buildings.push({ id: 'd', type: 'drill', col: 10, row: 11 });
+        if (beside) s.buildings.push({ id: 'g', type: 'generator', col: 11, row: 11 });
+        for (let t = 1; t <= 80; t++) { s.currentTick = t; machineTick(s); }
+        return s.resources.materials;
+    };
+    assert.equal(run(false), 20);
+    assert.equal(run(true), 30);
 });
 
 // One tap orders, and buildings that land where they fit. Same rules as JobSystem.crew and BuildSystem.snapSpot.
-import { crewFor, orderGather, snapSpot, clockProgress } from './js/systems.js';
+import { crewFor, orderGather, snapSpot, clockProgress, raiseClock } from './js/systems.js';
 
 test('a tap sends every free hand, then the nearest busy one', () => {
     const s = createGameState(); const g = grid(); const pf = new Pathfinder(); pf.buildGraph(g);
@@ -78,7 +102,7 @@ test('a building snaps to the nearest spot, a drill to a pile', () => {
 });
 
 test('clock progress is the lesser of its two costs', () => {
-    const s = createGameState(); s.resources.materials = 8000; s.resources.power = 250;
+    const s = createGameState(); s.resources.materials = 100;
     assert.equal(clockProgress(s), 0.25);
 });
 
@@ -97,4 +121,12 @@ test('a tap finds a person, a pile, a building or the street', () => {
     Object.assign(s.colonists[0], { col: 5, row: 5, _renderX: 5 * 32 + 1, _renderY: 5 * 32 + 13 });
     assert.equal(at(5, 5).pile.col, 5, 'the pile keeps its middle');
     assert.equal(at(5, 5, 1, 7).crew.name, 'A', 'the person standing beside it can still be picked');
+});
+
+test('the clock cannot be removed', () => {
+    const s = createGameState(); const g = grid(); const pf = new Pathfinder(); pf.buildGraph(g);
+    Object.assign(s.resources, { materials: 9000 });
+    assert.ok(placeBuilding('beacon', 10, 10, g, s, pf));
+    assert.ok(!demolishBuilding(s.buildings[0].id, g, s, pf));
+    assert.equal(s.buildings.length, 1);
 });

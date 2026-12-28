@@ -48,6 +48,7 @@ final class GameScene: SKScene {
             grid = SaveManager.shared.rebuildGrid(from: save)
             gameState.colonists = save.colonists
             gameState.buildings = save.buildings
+            gameState.perks = save.perks ?? []
             gameState.resourceNodes = save.resourceNodes
             gameState.resources = save.resources
             gameState.currentTick = save.currentTick
@@ -191,6 +192,11 @@ final class GameScene: SKScene {
             tileMap.setNight(gameState.isNight)
         }
         if gameState.removeRequested { gameState.removeRequested = false; removeSelected() }
+        for b in gameState.buildings {
+            if b.type == .beacon, buildingNodes[b.id]?.raise(to: b.stage ?? 3) == true { AudioManager.shared.play(.place) }
+            if b.type == .drill { buildingNodes[b.id]?.setBoosted(ColonySystem.touchesGenerator(gameState, col: b.col, row: b.row)) }
+        }
+        if !gameState.isMenuBackdrop && gameState.pendingPick != nil { gameState.isPaused = true }   // the city waits while you choose
         if let jump = gameState.cameraJump {
             gameState.cameraJump = nil
             cameraController.centerOn(position: tileMap.worldPosition(col: jump.col, row: jump.row))
@@ -220,6 +226,9 @@ final class GameScene: SKScene {
             if !gameState.victoryShown, ColonySystem.isVictory(gameState) {
                 gameState.victoryShown = true
                 gameState.isPaused = true
+                let day = gameState.currentTick / ColonySystem.ticksPerDay + 1, best = UserDefaults.standard.integer(forKey: "bestDay")
+                gameState.bestLine = best == 0 || day < best ? "A NEW BEST" : "BEST \(best)"
+                if !gameState.isMenuBackdrop && (best == 0 || day < best) { UserDefaults.standard.set(day, forKey: "bestDay") }
                 AudioManager.shared.play(.win)
                 gameState.log("THE STEAM CLOCK STANDS. Victory on day \(gameState.currentTick / ColonySystem.ticksPerDay + 1).")
             }
@@ -494,8 +503,8 @@ final class GameScene: SKScene {
     }
 
     private func removeSelected() {
-        guard let id = gameState.selectedBuildingId else { return }
-        buildSystem.demolish(id: id, tileMap: tileMap, gameState: gameState, pathfinder: pathfinder)
+        guard let id = gameState.selectedBuildingId,
+              buildSystem.demolish(id: id, tileMap: tileMap, gameState: gameState, pathfinder: pathfinder) else { return }
         buildingNodes.removeValue(forKey: id)?.removeFromParent()
         AudioManager.shared.play(.remove)
         gameState.selectedBuildingId = nil

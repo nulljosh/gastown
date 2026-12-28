@@ -2,8 +2,12 @@
 
 ## 2.2.0 (2026-12-27)
 
-The game is the same size and a lot easier to play. Nothing was cut from the rules.
+A lot easier to play, with real choices to make.
 
+- **The Steam Clock rises in three stages,** and you see it grow.
+- **Upgrades.** The first two stages each let you keep one of three.
+- **Drill bonus.** A drill touching a generator digs 50% more.
+- **A best to beat.** The win screen shows your fewest days.
 - An original soundtrack (day and night) and sound effects, with Music and Sound effects switches.
 - The crew who start together wear four different coats.
 - **One tap sends the crew.** Tap a supply pile and everyone who is free walks over and works it. If everyone is busy, the nearest one comes. You can still tap one person first to send only them.

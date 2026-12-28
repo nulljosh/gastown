@@ -14,6 +14,9 @@ final class GameState {
     ]
     var colonists: [ColonistModel] = []
     var buildings: [BuildingModel] = []
+    var perks: [Perk] = []
+    /// What the win card says under the day: a new best, or the one to beat.
+    var bestLine = ""
     var resourceNodes: [ResourceModel] = []
     var selectedColonistId: UUID?
     var isPaused: Bool = false
@@ -68,21 +71,67 @@ final class GameState {
 
     /// A build card: tap it, then the street. Tap it again to put it back. Dim cards say what is missing.
     func pickBuilding(_ type: BuildingType) {
+        guard pendingPick == nil else { return }   // choose first
         if inputMode == .build, selectedBuildingType == type {
             inputMode = .normal
             selectedBuildingType = nil
             return
         }
-        let short = type.cost.filter { (resources[$0.key] ?? 0) < $0.value }.sorted { $0.key.rawValue < $1.key.rawValue }
+        guard let price = cost(of: type) else { return }   // the clock is finished
+        let short = price.filter { (resources[$0.key] ?? 0) < $0.value }.sorted { $0.key.rawValue < $1.key.rawValue }
             .map { "\($0.value - (resources[$0.key] ?? 0)) MORE \($0.key.rawValue.uppercased())" }
         guard short.isEmpty else {
             say("\(type.displayName.uppercased()) NEEDS \(short.joined(separator: " AND "))")
+            return
+        }
+        if type == .beacon, raiseClock() {   // already standing: the card is the whole order
+            inputMode = .normal
+            selectedBuildingType = nil
+            say("STEAM CLOCK: STAGE \(clockStage) OF 3")
             return
         }
         inputMode = .build
         selectedBuildingType = type
         clearPicked()
         selectedBuildingId = nil
+    }
+
+    var clockStage: Int { buildings.first { $0.type == .beacon }.map { $0.stage ?? Perk.clockStages.count } ?? 0 }
+
+    /// What the next one costs right now; nil once the clock is finished.
+    func cost(of type: BuildingType) -> [ResourceType: Int]? {
+        if type == .beacon { return clockStage < Perk.clockStages.count ? Perk.clockStages[clockStage] : nil }
+        guard perks.contains(.cheap), type != .shelter else { return type.cost }
+        return type.cost.mapValues { ($0 + 1) / 2 }
+    }
+
+    func canAfford(_ type: BuildingType) -> Bool {
+        cost(of: type)?.allSatisfy { (resources[$0.key] ?? 0) >= $0.value } ?? false
+    }
+
+    /// The next stage of a clock that is already standing.
+    @discardableResult
+    func raiseClock() -> Bool {
+        guard let i = buildings.firstIndex(where: { $0.type == .beacon }), let price = cost(of: .beacon), canAfford(.beacon) else { return false }
+        for (resource, amount) in price { resources[resource, default: 0] -= amount }
+        buildings[i].stage = clockStage + 1
+        log("Raised the Steam Clock to stage \(clockStage)")
+        return true
+    }
+
+    /// The three on offer, or nil when nothing is owed.
+    var pendingPick: [Perk]? {
+        let stage = clockStage
+        guard stage >= 1, stage < Perk.clockStages.count, perks.count < min(stage, Perk.picks.count) else { return nil }
+        return Perk.picks[perks.count]
+    }
+
+    @discardableResult
+    func takePick(_ perk: Perk) -> Bool {
+        guard pendingPick?.contains(perk) == true else { return false }
+        perks.append(perk)
+        isPaused = false
+        return true
     }
 
     func say(_ text: String) {

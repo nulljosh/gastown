@@ -1,6 +1,6 @@
 // Game systems: time, machines, gathering, building, orders, recruits
 
-import { gameLog, createBuilding, createColonist, BuildingType, randomColonistName } from './state.js';
+import { gameLog, createBuilding, createColonist, BuildingType, randomColonistName, costOf, clock, has } from './state.js';
 import { TileType, TILE_SIZE, tileAt, setTile } from './world.js';
 
 // TimeSystem -- uses real clock for day/night in wallpaper mode
@@ -37,14 +37,23 @@ export const GATHER_EVERY = 4, DRILL_EVERY = 4, GEN_EVERY = 2, DRILL_REACH = 1, 
 export function machineTick(state) {
     const t = state.currentTick;
     for (const b of state.buildings) {
-        if (b.type === 'generator' && t % GEN_EVERY === 0) state.resources.power++;
-        else if (b.type === 'drill' && t % DRILL_EVERY === 0 && state.resources.power >= 1) {
+        if (b.type === 'generator' && t % GEN_EVERY === 0) {
+            state.resources.power++;
+            if (has(state, 'boilers') && t % (GEN_EVERY * 2) === 0) state.resources.power++;
+        } else if (b.type === 'drill' && t % DRILL_EVERY === 0 && state.resources.power >= 1) {
             const rn = nodeNear(state, b.col, b.row, DRILL_REACH);
             if (!rn) continue;
             state.resources.power--;
-            state.resources[rn.type] += DRILL_YIELD; // ponytail: ore patches never run dry under a drill
+            const other = t % (DRILL_EVERY * 2) === 0;   // every other dig: one extra is +50%
+            const extra = other ? (has(state, 'bits') ? 1 : 0) + (touchesGenerator(state, b.col, b.row) ? 1 : 0) : 0;
+            state.resources[rn.type] += DRILL_YIELD + extra; // ponytail: ore patches never run dry under a drill
         }
     }
+}
+
+// A drill that touches a generator (corners count) digs 50% more.
+export function touchesGenerator(state, col, row) {
+    return state.buildings.some(g => g.type === 'generator' && col >= g.col - 1 && col <= g.col + 2 && row >= g.row - 1 && row <= g.row + 2);
 }
 
 export function nodeNear(state, col, row, reach) {
@@ -63,7 +72,9 @@ export function resourceTick(state) {
     for (const c of state.colonists) {
         if (c.job !== 'gather') continue;
         const rn = state.resourceNodes.find(n => n.remaining > 0 && Math.abs(n.col - c.col) + Math.abs(n.row - c.row) <= 1);
-        if (rn) { rn.remaining--; state.resources[rn.type]++; }
+        if (!rn) continue;
+        const n = Math.min(rn.remaining, has(state, 'backs') && state.currentTick % (GATHER_EVERY * 2) === 0 ? 2 : 1);
+        rn.remaining -= n; state.resources[rn.type] += n;
     }
 }
 
@@ -71,6 +82,7 @@ export function resourceTick(state) {
 export function canPlace(type, col, row, grid, state) {
     const bt = BuildingType[type];
     const [w, h] = bt.size;
+    if (type === 'beacon' && clock(state)) return false;   // one clock, raised in place
     if (type === 'drill') { // one drill per ore patch
         const rn = nodeNear(state, col, row, DRILL_REACH);
         if (!rn || state.buildings.some(b => b.type === 'drill' && nodeNear(state, b.col, b.row, DRILL_REACH) === rn)) return false;
@@ -83,14 +95,24 @@ export function canPlace(type, col, row, grid, state) {
             if (state.colonists.some(k => k.col === c && k.row === r)) return false;
         }
     }
-    for (const [res, amt] of Object.entries(bt.cost)) {
-        if ((state.resources[res] || 0) < amt) return false;
-    }
-    return true;
+    return canAfford(type, state);
 }
 
 export function canAfford(type, state) {
-    return Object.entries(BuildingType[type].cost).every(([res, amt]) => (state.resources[res] || 0) >= amt);
+    const cost = costOf(type, state);
+    return !!cost && Object.entries(cost).every(([res, amt]) => (state.resources[res] || 0) >= amt);
+}
+
+function pay(state, cost) { for (const [res, amt] of Object.entries(cost)) state.resources[res] -= amt; }
+
+// The next stage of a clock that is already standing.
+export function raiseClock(state) {
+    const b = clock(state);
+    if (!b || !canAfford('beacon', state)) return false;
+    pay(state, costOf('beacon', state));
+    b.stage++;
+    gameLog(state, `Raised the Steam Clock to stage ${b.stage}`);
+    return true;
 }
 
 // A tap does not have to land on the exact tile. Returns the nearest spot that works, or null.
@@ -126,9 +148,7 @@ function isWalkable(t) { return t === TileType.road || t === TileType.sidewalk |
 export function placeBuilding(type, col, row, grid, state, pathfinder) {
     if (!canPlace(type, col, row, grid, state)) return null;
     const bt = BuildingType[type];
-    for (const [res, amt] of Object.entries(bt.cost)) {
-        state.resources[res] -= amt;
-    }
+    pay(state, costOf(type, state));
     const [w, h] = bt.size;
     for (let r = row; r < row + h; r++) {
         for (let c = col; c < col + w; c++) {
@@ -144,6 +164,7 @@ export function placeBuilding(type, col, row, grid, state, pathfinder) {
         }
     }
     const model = createBuilding(type, col, row);
+    if (type === 'beacon') model.stage = 1;
     state.buildings.push(model);
     gameLog(state, `Built ${bt.name}`);
     return model;
@@ -151,7 +172,7 @@ export function placeBuilding(type, col, row, grid, state, pathfinder) {
 
 export function demolishBuilding(id, grid, state, pathfinder) {
     const idx = state.buildings.findIndex(b => b.id === id);
-    if (idx === -1) return;
+    if (idx === -1 || state.buildings[idx].type === 'beacon') return false;   // the clock stays
     const b = state.buildings[idx];
     const bt = BuildingType[b.type];
     const [w, h] = bt.size;
@@ -163,6 +184,7 @@ export function demolishBuilding(id, grid, state, pathfinder) {
     }
     state.buildings.splice(idx, 1);
     gameLog(state, `Demolished ${bt.name}`);
+    return true;
 }
 
 // JobSystem: colonists only walk. Orders (input) set the path and job; resourceTick does the work.
@@ -230,21 +252,23 @@ export function orderMove(c, col, row, pathfinder) {
     return true;
 }
 
-export const bedCount = state => Math.min(MAX_COLONISTS, BASE_BEDS + BEDS_PER_SHELTER * state.buildings.filter(b => b.type === 'shelter').length);
+export const bedCount = state => Math.min(MAX_COLONISTS, BASE_BEDS
+    + (has(state, 'bunks') ? 6 : BEDS_PER_SHELTER) * state.buildings.filter(b => b.type === 'shelter').length);
 
-// How close the Steam Clock is, 0 to 1: the lesser of the two things it costs.
+// How close the next stage of the Steam Clock is, 0 to 1: the lesser of the things it costs.
 export function clockProgress(state) {
-    const cost = BuildingType.beacon.cost;
+    const cost = costOf('beacon', state);
+    if (!cost) return 1;
     return Math.min(1, ...Object.entries(cost).map(([res, amt]) => (state.resources[res] || 0) / amt));
 }
 
 // Recruits: once a day, a survivor walks in if there is a free bed and 10 food. They arrive idle.
 export function recruitTick(state) {
-    if (state.demoMode || state.currentTick === 0 || state.currentTick % TICKS_PER_DAY !== 0) return null;
+    const open = has(state, 'door'), every = open ? TICKS_PER_DAY / 2 : TICKS_PER_DAY, meal = open ? 0 : 10;
+    if (state.demoMode || state.currentTick === 0 || state.currentTick % every !== 0) return null;
     if (!state.colonists.length) return null;
-    const beds = BASE_BEDS + BEDS_PER_SHELTER * state.buildings.filter(b => b.type === 'shelter').length;
-    if (state.colonists.length >= Math.min(beds, MAX_COLONISTS) || state.resources.food < 10) return null;
-    state.resources.food -= 10;
+    if (state.colonists.length >= bedCount(state) || state.resources.food < meal) return null;
+    state.resources.food -= meal;
     const host = state.colonists[0];
     const c = createColonist(randomColonistName(state.colonists), host.col, host.row);
     state.colonists.push(c);

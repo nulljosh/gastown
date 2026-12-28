@@ -35,7 +35,7 @@ NUMBERS = {"1": "one", "2": "two", "3": "three", "5": "five", "8": "eight", "9":
 
 
 def plain(s):
-    s = re.sub(r"\[[^\]]*\]", "", s).lower().replace("three hundred", "300").replace("going to", "gonna").replace("eight thousand", "8000").replace("one thousand", "1000")
+    s = re.sub(r"\[[^\]]*\]", "", s).lower().replace("three hundred", "300").replace("going to", "gonna").replace("eight thousand", "8000").replace("one thousand", "1000").replace("five thousand six hundred", "5600")
     return [NUMBERS.get(w, w) for w in re.sub(r"[^a-z0-9 ]", "", s.replace("-", " ")).split() if w not in ("um", "uh", "oh")]
 
 

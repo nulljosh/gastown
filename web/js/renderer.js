@@ -2,6 +2,7 @@
 
 import { TILE_SIZE, TileColors, GRID_SIZE } from './world.js';
 import { BuildingType } from './state.js';
+import { touchesGenerator } from './systems.js';
 import { renderParticles } from './particles.js';
 
 // Sprites come from scripts/gen_sprites.py: the same pixel art the native app ships, at 2x.
@@ -16,6 +17,13 @@ for (const n of NAMES) {
     sprites[n] = im;
 }
 const sprite = n => (sprites[n]?.complete && sprites[n].naturalWidth > 0 ? sprites[n] : null);
+
+function boost(ctx, x, y) {
+    ctx.font = "700 9px 'Gastown Sans', sans-serif"; ctx.textAlign = 'center';
+    ctx.lineWidth = 3; ctx.strokeStyle = '#0a0c1c'; ctx.strokeText('+50%', x, y);
+    ctx.fillStyle = '#ffde5a'; ctx.fillText('+50%', x, y);
+    ctx.textAlign = 'left';
+}
 
 export function setRenderTheme() {}   // the city is one look, day or night; kept for theme.js
 
@@ -102,7 +110,9 @@ export function renderWorld(ctx, canvas, camera, grid, state) {
             ctx.strokeStyle = '#ffde5a'; ctx.lineWidth = 2;
             ctx.strokeRect(b.col * T + 1, b.row * T + 1, w * T - 2, h * T - 2);
         }
-        ctx.drawImage(bim, b.col * T, (b.row + h) * T - dh, dw, dh);
+        // the Steam Clock shows only as much of itself as has been raised
+        const up = b.type === 'beacon' ? (b.stage ?? 3) / 3 : 1, cut = bim.naturalHeight * (1 - up);
+        ctx.drawImage(bim, 0, cut, bim.naturalWidth, bim.naturalHeight - cut, b.col * T, (b.row + h) * T - dh * up, dw, dh * up);
     }
 
     // Crew, the lower ones drawn last so they stand in front
@@ -140,6 +150,9 @@ export function renderWorld(ctx, canvas, camera, grid, state) {
             ctx.fillStyle = '#0a0c1c'; ctx.fillRect(x - 1, by + 2, 2, 4); ctx.fillRect(x - 1, by + 7, 2, 2);
         }
     }
+
+    // Over the crew's heads: which drills a generator is boosting
+    for (const b of state.buildings) if (b.type === 'drill' && touchesGenerator(state, b.col, b.row)) boost(ctx, b.col * T + T / 2, b.row * T - 4);
 
     // Particles
     renderParticles(ctx);

@@ -22,7 +22,7 @@ Tap a supply pile to send your crew. Tap a build card, then the street. That is 
 - **Four buildings.** Shelters add four beds. Generators make power. A drill beside a pile mines it and burns power. The Steam Clock is the win.
 - **Three supplies.** Food, bricks and power.
 - **The crew grows.** A free bed and 10 food bring one more person each day, up to 20.
-- **Win.** Raise the Steam Clock: 8,000 bricks and 1,000 power. A bar at the top shows how close you are.
+- **Win.** Raise the Steam Clock in three stages: 8,000 bricks and 1,000 power in all. The first two stages each let you keep one of three upgrades.
 - **Nothing to lose.** Nobody gets hungry or hurt and there is no timer.
 - **Saves.** Autosave runs about once a minute. There are three save slots.
 - **Apple.** iPhone, iPad and Mac, with three more maps in Gastown Pro.

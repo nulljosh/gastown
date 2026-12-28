@@ -17,6 +17,7 @@ struct SaveData: Codable, Sendable {
     var flatGrid: [Int]
     var gridSize: Int
     var slot: SaveSlot
+    var perks: [Perk]?
 }
 
 @MainActor
@@ -54,7 +55,8 @@ final class SaveManager {
             currentTick: gameState.currentTick,
             flatGrid: flatGrid,
             gridSize: gridSize,
-            slot: slotInfo
+            slot: slotInfo,
+            perks: gameState.perks
         )
 
         let encoded = try JSONEncoder().encode(data)

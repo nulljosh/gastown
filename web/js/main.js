@@ -1,10 +1,10 @@
 // Main entry -- game loop, init, auto-start
 
-import { createGameState, createColonist, gameLog, BuildingType, randomColonistName, checkVictory } from './state.js';
+import { createGameState, createColonist, gameLog, BuildingType, randomColonistName, checkVictory, costOf, clock, clockStage, takePick, pendingPick } from './state.js';
 import { generateWorld, GRID_SIZE, TILE_SIZE, tileAt, worldToTile } from './world.js';
 import { Pathfinder } from './pathfinder.js';
 import { recruitTick, timeTick, machineTick, resourceTick, jobTick, placeBuilding, demolishBuilding,
-    wallpaperCameraTick, setDifficulty, demoTick, snapSpot, canAfford, tapTarget, crewFor, orderGather, orderMove } from './systems.js';
+    wallpaperCameraTick, setDifficulty, demoTick, snapSpot, canAfford, raiseClock, tapTarget, crewFor, orderGather, orderMove } from './systems.js';
 import { Camera } from './camera.js';
 import { renderWorld, renderMinimap } from './renderer.js';
 import { setupInput } from './input.js';
@@ -137,6 +137,7 @@ function startGame(loadSlot, demo = false) {
             state.colonists = save.colonists;
             state.selectedColonistIds = new Set();
             state.buildings = save.buildings;
+            state.perks = save.perks || [];
             state.resourceNodes = save.resourceNodes;
             state.resources = save.resources;
             state.currentTick = save.currentTick;
@@ -237,7 +238,7 @@ function stageColony(q) {
     state.tutorialStep = q.has('tour') ? 0 : null;
     state.autoSaveEnabled = false;
     if (q.has('tour')) { updateHUD(state, hudCallbacks); return; }
-    const rich = q.has('beacon') || q.has('ready');
+    const rich = q.has('beacon') || q.has('ready') || q.has('offer');
     Object.assign(state.resources, { food: 40, materials: rich ? 9000 : 160, power: rich ? 1100 : 30 });
     const home = state.colonists[0];
     const put = (type, dc, dr) => {
@@ -248,7 +249,8 @@ function stageColony(q) {
     const dist = n => Math.abs(n.col - home.col) + Math.abs(n.row - home.row);
     const ore = state.resourceNodes.filter(n => n.type === 'materials').sort((a, b) => dist(a) - dist(b));
     for (const n of ore.slice(0, 2)) put('drill', n.col - home.col, n.row - home.row);
-    if (q.has('beacon')) put('beacon', 0, 4);
+    if (q.has('beacon')) { const b = put('beacon', 0, 4); if (b) b.stage = 3; }
+    if (q.has('offer')) put('beacon', 0, 4);   // stage 1 is up: the pick screen
     state.colonists.slice(0, 3).forEach(c => ore[0] && orderGather(c, ore[0], pathfinder));
     for (let i = 0; i < 40; i++) { state.currentTick++; machineTick(state); jobTick(state); resourceTick(state); }
     state.currentHour = q.has('night') ? 22 : 12; state.isNight = q.has('night');
@@ -268,6 +270,7 @@ const hudCallbacks = {
     },
     onNewGame: () => { setDifficulty(selectedDifficulty); startGame(null); },
     onSaveSlot: (slot) => performSave(slot),
+    onTakePick: id => takeUpgrade(id),
 };
 
 // One step of the rules, in the order both platforms use.
@@ -337,7 +340,7 @@ async function startFilm(which) {
     state.tutorialStep = null;
     let frame = 0;
     const api = {
-        get state() { return state; }, get grid() { return grid; }, get camera() { return camera; }, get pathfinder() { return pathfinder; }, canvas,
+        get state() { return state; }, get grid() { return grid; }, get camera() { return camera; }, get pathfinder() { return pathfinder; }, canvas, take: takeUpgrade,
         tap: (col, row) => selectEntity(col * TILE_SIZE + 16, row * TILE_SIZE + 16),
         tapAt: selectEntity,
         pick: pickBuilding, place: handlePlace, say,
@@ -450,13 +453,33 @@ function boxSelect(start, end) {
     updateHUD(state, hudCallbacks);
 }
 
+// One of the three upgrades a finished stage offers. The city waits while you choose.
+function takeUpgrade(id) {
+    if (!takePick(state, id)) return false;
+    state.isPaused = false;
+    play('join');
+    updateHUD(state, hudCallbacks);
+    return true;
+}
+
 // A build card: tap it, then tap the street. Tap it again to put it back.
 function pickBuilding(type) {
+    if (pendingPick(state)) return;   // choose first
     const bt = BuildingType[type];
     if (state.inputMode === 'build' && state.selectedBuildingType === type) {
         state.inputMode = 'normal'; state.selectedBuildingType = null; state._ghost = null;
+    } else if (type === 'beacon' && clock(state) && canAfford(type, state)) {
+        raiseClock(state);   // the clock is already placed: the card is the whole order
+        const b = clock(state);
+        state.inputMode = 'normal'; state.selectedBuildingType = null; state._ghost = null;
+        play('place');
+        spawnBuildDust(b.col, b.row, bt.size[0], bt.size[1]);
+        say(`STEAM CLOCK: STAGE ${clockStage(state)} OF 3`);
+        updateHUD(state, hudCallbacks);
+        return;
     } else if (!canAfford(type, state)) {
-        const short = Object.entries(bt.cost).filter(([res, amt]) => (state.resources[res] || 0) < amt)
+        if (!costOf(type, state)) return;
+        const short = Object.entries(costOf(type, state)).filter(([res, amt]) => (state.resources[res] || 0) < amt)
             .map(([res, amt]) => `${amt - (state.resources[res] || 0)} MORE ${res.toUpperCase()}`).join(' AND ');
         say(`${bt.name.toUpperCase()} NEEDS ${short}`);
         play('deny');
@@ -490,7 +513,7 @@ function handlePlace(col, row) {
 
 function removeSelected() {
     if (!state.selectedBuildingId) return;
-    demolishBuilding(state.selectedBuildingId, grid, state, pathfinder);
+    if (!demolishBuilding(state.selectedBuildingId, grid, state, pathfinder)) return;
     play('remove');
     state.selectedBuildingId = null;
     updateHUD(state, hudCallbacks);

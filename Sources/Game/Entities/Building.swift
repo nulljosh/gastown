@@ -4,6 +4,7 @@ import SpriteKit
 final class BuildingNode: SKSpriteNode {
     let buildingId: UUID
     let buildingType: BuildingType
+    private var stage = 3
 
     init(model: BuildingModel, tileSize: CGFloat) {
         self.buildingId = model.id
@@ -17,6 +18,37 @@ final class BuildingNode: SKSpriteNode {
         self.anchorPoint = CGPoint(x: 0, y: 0)
         self.zPosition = 5
         self.name = "building_\(model.id.uuidString)"
+        raise(to: model.stage ?? 3)
+    }
+
+    /// The Steam Clock shows only as much of itself as has been raised. True when it just grew.
+    @discardableResult
+    func raise(to newStage: Int) -> Bool {
+        guard buildingType == .beacon, newStage != stage else { return false }
+        stage = newStage
+        let full = TileMap.texture(buildingType.rawValue), up = CGFloat(stage) / 3
+        let part = SKTexture(rect: CGRect(x: 0, y: 0, width: 1, height: up), in: full)
+        part.filteringMode = .nearest
+        texture = part
+        size = CGSize(width: size.width, height: size.width * full.size().height / max(full.size().width, 1) * up)
+        return true
+    }
+
+    /// "+50%" over a drill that touches a generator.
+    func setBoosted(_ boosted: Bool) {
+        let name = "boost"
+        if boosted, childNode(withName: name) == nil {
+            let label = SKLabelNode(fontNamed: GastownFont.name(.bold))
+            label.name = name
+            label.text = "+50%"
+            label.fontSize = 9
+            label.fontColor = SKColor(red: 1, green: 0.87, blue: 0.35, alpha: 1)
+            label.position = CGPoint(x: TileMap.tileSize / 2, y: TileMap.tileSize + 1)
+            label.zPosition = 1
+            addChild(label)
+        } else if !boosted {
+            childNode(withName: name)?.removeFromParent()
+        }
     }
 
     @available(*, unavailable)

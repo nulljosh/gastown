@@ -31,6 +31,14 @@
   "s": 7.24,
   "text": "We need more guys. Shelter. Bed. Food. New guy. That's the prompt. That's the prompt right there."
  },
+ "pick": {
+  "s": 6.27,
+  "text": "Chat! Chat, it's giving me a choice. Backs, bunks, or cheap rigs? Cheap rigs. Obviously."
+ },
+ "pick2": {
+  "s": 5.53,
+  "text": "Another one? Okay. Hard bits. The drills go harder. Make no mistakes."
+ },
  "grow": {
   "s": 5.87,
   "text": "Swarm it! Swarm everything! More drills, more power, more beds. Zerg it!"
@@ -48,8 +56,8 @@
   "text": "Don't talk to me. Nobody talk to me right now. We are so close."
  },
  "ready": {
-  "s": 7.64,
-  "text": "Okay. Listen to me very carefully. Eight thousand bricks. One thousand power. If this fails, everybody's fired."
+  "s": 7.68,
+  "text": "Okay. Listen to me very carefully. Last stage. Five thousand six hundred bricks. If this fails, everybody's fired."
  },
  "won": {
   "s": 8.01,

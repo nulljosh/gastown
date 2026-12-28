@@ -26,7 +26,7 @@ Start: 30 food, 40 materials, 0 power. One tick is 0.25 s, 240 ticks make a day,
 | Recruit | `ColonySystem.recruitTick` | Once a day, if there is a free bed and 10 food, a new colonist arrives idle. 4 base beds, +4 per shelter, 20 max |
 | Win | `ColonySystem.isVictory` | The Steam Clock is built |
 
-Buildings (`BuildingModel.swift`): Shelter 10 materials, Generator 15 materials, Drill 12 materials and 2 power, Steam Clock 8000 materials and 1000 power.
+Buildings (`BuildingModel.swift`): Shelter 10 materials, Generator 15 materials, Drill 12 materials and 2 power, Steam Clock in three stages (400 materials; 2000 and 250 power; 5600 and 750 power).
 
 ## Game logic
 

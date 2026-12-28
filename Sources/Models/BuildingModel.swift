@@ -21,7 +21,7 @@ enum BuildingType: String, Codable, Sendable, CaseIterable {
         case .shelter: [.materials: 10]
         case .generator: [.materials: 15]
         case .drill: [.materials: 12, .power: 2]
-        case .beacon: [.materials: 8000, .power: 1000]
+        case .beacon: [.materials: 400]   // stage one; GameState.cost(of:) knows the rest
         }
     }
 
@@ -30,7 +30,7 @@ enum BuildingType: String, Codable, Sendable, CaseIterable {
         case .shelter: "Beds for 4 more crew"
         case .generator: "Makes power"
         case .drill: "Mines a pile for you, burns power"
-        case .beacon: "Raise it to win"
+        case .beacon: "Three stages. Raise it to win"
         }
     }
 
@@ -47,4 +47,36 @@ struct BuildingModel: Identifiable, Codable, Sendable {
     var type: BuildingType
     var col: Int
     var row: Int
+    /// The Steam Clock only: 1 to 3 as it is raised.
+    var stage: Int?
+}
+
+/// One of the three upgrades a finished clock stage offers. Same list as web/js/state.js.
+enum Perk: String, Codable, Sendable {
+    case backs, bunks, cheap, boilers, bits, door
+
+    static let picks: [[Perk]] = [[.backs, .bunks, .cheap], [.boilers, .bits, .door]]
+    static let clockStages: [[ResourceType: Int]] = [[.materials: 400], [.materials: 2000, .power: 250], [.materials: 5600, .power: 750]]
+
+    var title: String {
+        switch self {
+        case .backs: "STRONG BACKS"
+        case .bunks: "BUNK BEDS"
+        case .cheap: "CHEAP RIGS"
+        case .boilers: "BIG BOILERS"
+        case .bits: "HARD BITS"
+        case .door: "OPEN DOOR"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .backs: "Your crew gathers 50% faster"
+        case .bunks: "Every shelter holds 6"
+        case .cheap: "Generators and drills cost half"
+        case .boilers: "Generators make 50% more"
+        case .bits: "Drills dig 50% more"
+        case .door: "Newcomers twice a day, no food needed"
+        }
+    }
 }

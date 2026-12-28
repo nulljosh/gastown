@@ -88,7 +88,8 @@ struct HUDView: View {
                 }
                 .padding(10)
 
-                if gameState.isPaused && !gameState.showSettings && !winShowing { pauseCard }
+                if gameState.isPaused && !gameState.showSettings && !winShowing && offer == nil { pauseCard }
+                if let offer, !winShowing { pickCard(offer) }
                 if winShowing { winCard }
                 if gameState.showSettings { SettingsView(gameState: gameState) }
             }
@@ -161,6 +162,7 @@ struct HUDView: View {
     private var goalBar: some View {
         let p = ColonySystem.clockProgress(gameState)
         let won = ColonySystem.isVictory(gameState)
+        let stage = gameState.clockStage
         return HStack(spacing: 8) {
             Pixel(name: "beacon", height: 30)
             GeometryReader { bar in
@@ -170,7 +172,7 @@ struct HUDView: View {
                 }
             }
             .frame(height: 12)
-            Text(won ? "THE CLOCK STANDS" : p >= 1 ? "READY. BUILD THE STEAM CLOCK" : "STEAM CLOCK \(Int(p * 100))%")
+            Text(won ? "THE CLOCK STANDS" : p >= 1 ? "READY. \(stage > 0 ? "RAISE" : "BUILD") THE STEAM CLOCK" : "CLOCK \(stage + 1) OF 3 · \(Int(p * 100))%")
                 .font(.gastown(size: 12, weight: .bold))
                 .foregroundStyle(HUD.white)
                 .fixedSize()
@@ -189,7 +191,7 @@ struct HUDView: View {
     /// Placing a building, then who is picked, then the first-game coach.
     private var hint: (text: String, coach: Bool)? {
         if gameState.inputMode == .build, let type = gameState.selectedBuildingType {
-            return (type == .drill ? "\(HUD.tap) BESIDE A SUPPLY PILE" : "\(HUD.tap) THE STREET TO BUILD", false)
+            return (type == .drill ? "\(HUD.tap) BESIDE A PILE. TOUCH A GENERATOR FOR +50%" : "\(HUD.tap) THE STREET TO BUILD", false)
         }
         let picked = gameState.pickedIds
         if !picked.isEmpty {
@@ -224,19 +226,21 @@ struct HUDView: View {
 
     private func buildingLine(_ b: BuildingModel) -> some View {
         HStack(spacing: 10) {
-            Text("\(b.type.displayName.uppercased()): \(b.type.description.uppercased())")
+            Text("\(b.type.displayName.uppercased()): \(b.type == .shelter && gameState.perks.contains(.bunks) ? "BEDS FOR 6 MORE CREW" : b.type.description.uppercased())")
                 .font(.gastown(size: 13, weight: .bold))
                 .foregroundStyle(HUD.white)
-            Button { gameState.removeRequested = true } label: {
-                Text("REMOVE")
-                    .font(.gastown(size: 13, weight: .bold))
-                    .foregroundStyle(HUD.white)
-                    .padding(.horizontal, 12)
-                    .frame(height: 36)
-                    .panel(HUD.red, radius: 8)
+            if b.type != .beacon {   // the clock stays
+                Button { gameState.removeRequested = true } label: {
+                    Text("REMOVE")
+                        .font(.gastown(size: 13, weight: .bold))
+                        .foregroundStyle(HUD.white)
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                        .panel(HUD.red, radius: 8)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("remove")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("remove")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -250,7 +254,7 @@ struct HUDView: View {
         return HStack(spacing: compact ? 5 : 8) {
             ForEach(BuildingType.allCases, id: \.self) { type in
                 let on = gameState.inputMode == .build && gameState.selectedBuildingType == type
-                let dim = !BuildSystem.canAfford(type, gameState)
+                let dim = !gameState.canAfford(type)
                 Button { gameState.pickBuilding(type) } label: {
                     VStack(spacing: 2) {
                         Pixel(name: type.rawValue, height: compact ? 40 : 48).opacity(dim ? 0.45 : 1)
@@ -261,7 +265,7 @@ struct HUDView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                         HStack(spacing: 2) {
-                            ForEach(type.cost.sorted { $0.key.rawValue < $1.key.rawValue }, id: \.key) { res, amount in
+                            ForEach((gameState.cost(of: type) ?? [:]).sorted { $0.key.rawValue < $1.key.rawValue }, id: \.key) { res, amount in
                                 Pixel(name: "res_\(res.rawValue)", height: compact ? 13 : 16)
                                 Text(amount >= 1000 ? "\(amount / 1000)K" : "\(amount)")
                                     .font(.gastown(size: compact ? 11 : 12, weight: .bold))
@@ -288,6 +292,40 @@ struct HUDView: View {
     // MARK: cards over the game
 
     private var winShowing: Bool { gameState.victoryShown && !gameState.victoryDismissed }
+
+    private var offer: [Perk]? { gameState.isMenuBackdrop ? nil : gameState.pendingPick }
+
+    private func pickCard(_ offer: [Perk]) -> some View {
+        ZStack {
+            HUD.ink.opacity(0.55).ignoresSafeArea()
+            VStack(spacing: 10) {
+                Pixel(name: "beacon", height: 96)
+                Text("STAGE \(gameState.clockStage) IS UP")
+                    .font(.gastown(size: 26, weight: .bold))
+                    .foregroundStyle(HUD.gold)
+                Text("KEEP ONE UPGRADE")
+                    .font(.gastown(size: 13, weight: .bold))
+                    .foregroundStyle(HUD.soft)
+                ForEach(offer, id: \.self) { perk in
+                    Button {
+                        if gameState.takePick(perk) { AudioManager.shared.play(.join) }
+                    } label: {
+                        VStack(spacing: 3) {
+                            Text(perk.title).font(.gastown(size: 15, weight: .bold)).foregroundStyle(HUD.white)
+                            Text(perk.detail).font(.gastown(size: 12, weight: .bold)).foregroundStyle(HUD.soft)
+                        }
+                        .frame(width: 300, height: 56)
+                        .panel(HUD.panel2)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("pick-\(perk.rawValue)")
+                }
+            }
+            .padding(20)
+            .panel(radius: 20)
+            .padding(16)
+        }
+    }
 
     private var pauseCard: some View {
         ZStack {
@@ -316,7 +354,7 @@ struct HUDView: View {
                     .font(.gastown(size: 26, weight: .bold))
                     .foregroundStyle(HUD.gold)
                     .multilineTextAlignment(.center)
-                Text("DAY \(gameState.currentTick / ColonySystem.ticksPerDay + 1)  ·  CREW OF \(gameState.colonists.count)")
+                Text("DAY \(gameState.currentTick / ColonySystem.ticksPerDay + 1)  ·  CREW OF \(gameState.colonists.count)  ·  \(gameState.bestLine)")
                     .font(.gastown(size: 14, weight: .bold))
                     .foregroundStyle(HUD.soft)
                     .padding(.bottom, 8)

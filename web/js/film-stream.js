@@ -1,7 +1,7 @@
 // The let's play dressed as a livestream: a webcam box with our pixel streamer, a pretend chat made of the crew,
 // big captions a few words at a time, and a punch-in when the streamer shouts. Film only.
-const LOUD = new Set(['hi', 'grow', 'won']);
-const POPS = { tap: 'THEY ALL WENT', generator: 'LAUNCH IT', drill: 'COOKING', grow: 'ZERG IT', won: "LET'S GOOO" };
+const LOUD = new Set(['hi', 'pick', 'grow', 'won']);
+const POPS = { pick: 'PICK ONE', tap: 'THEY ALL WENT', generator: 'LAUNCH IT', drill: 'COOKING', grow: 'ZERG IT', won: "LET'S GOOO" };
 const REPLIES = {
     hi: ['hi chat', 'its raining', 'LUL'],
     marks: ['boss??', 'do what', 'we are waiting'],
@@ -11,6 +11,8 @@ const REPLIES = {
     drill: ['he hired a drill', 'we are cooked', 'W drill'],
     one: ['not me', 'LMAO', 'apples man'],
     shelter: ['new guy', 'thats the prompt', 'bed W'],
+    pick: ['bunks!!', 'CHEAP RIGS', 'backs', 'W pick'],
+    pick2: ['HARD BITS', 'boilers??', 'drills W'],
     grow: ['SWARM', 'ZERG IT', 'zerg', 'ZERG', 'SWARM IT'],
     crazy: ['lowkey fire', 'you are crazy', 'W street'],
     bar: ['live update board', 'CREEPING', 'its moving'],
@@ -69,6 +71,7 @@ export function stream({ state, canvas }) {
     return {
         say(id, text, frames) {
             line = { id, at: shot, frames, bunches: bunches(text) };
+            cap.style.bottom = id.startsWith('pick') ? '18px' : '';   // under the pick screen, not over it
             if (POPS[id]) { pop.textContent = POPS[id]; popAt = shot + (id === 'won' ? 0 : Math.round(frames * .55)); }
             if (LOUD.has(id)) shakeAt = shot;
             (REPLIES[id] || []).forEach((reply, i) => queue.push({ at: shot + 20 + i * 11, reply }));

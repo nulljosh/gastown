@@ -1,7 +1,7 @@
 // HUD -- HTML overlay updates
 
 import { prefs } from './sound.js';
-import { ResourceTypes, BuildingType, BuildingTypes, selectedColonist } from './state.js';
+import { ResourceTypes, BuildingType, BuildingTypes, selectedColonist, costOf, clockStage, pendingPick, checkVictory } from './state.js';
 import { listSlots } from './save.js';
 
 import { bedCount, clockProgress, canAfford } from './systems.js';
@@ -56,7 +56,6 @@ function build(state, callbacks) {
         const card = el('button', 'card');
         card.dataset.type = key;
         const cost = el('span', 'cost');
-        for (const [r, a] of Object.entries(bt.cost)) { cost.append(icon('res_' + r), el('em', null, a >= 1000 ? `${a / 1000}K` : String(a))); }
         card.append(el('kbd', null, String(i + 1)), icon(key), el('strong', null, bt.name.toUpperCase()), cost);
         card.onclick = () => callbacks.onPickBuilding(key);
         ui.cards[key] = card;
@@ -91,14 +90,16 @@ export function updateHUD(state, callbacks) {
 
     const p = clockProgress(state);
     ui.goalFill.style.width = `${Math.round(p * 100)}%`;
-    const won = state.buildings.some(b => b.type === 'beacon');
-    ui.goalText.textContent = won ? 'THE CLOCK STANDS' : p >= 1 ? 'READY. BUILD THE STEAM CLOCK' : `STEAM CLOCK ${Math.floor(p * 100)}%`;
+    const won = checkVictory(state), stage = clockStage(state);
+    ui.goalText.textContent = won ? 'THE CLOCK STANDS'
+        : p >= 1 ? `READY. ${stage ? 'RAISE' : 'BUILD'} THE STEAM CLOCK` : `CLOCK ${stage + 1} OF 3 · ${Math.floor(p * 100)}%`;
 
     for (const key of BuildingTypes) {
         const card = ui.cards[key];
         card.classList.toggle('on', state.inputMode === 'build' && state.selectedBuildingType === key);
         card.classList.toggle('dim', !canAfford(key, state));
         card.classList.toggle('glow', key === 'beacon' && p >= 1 && !won);
+        showCost(card, costOf(key, state));
     }
 
     // One line of help at a time: placing a building, then who is picked, then the first-game coach.
@@ -107,7 +108,7 @@ export function updateHUD(state, callbacks) {
     const one = picked.size === 1 ? selectedColonist(state) || state.colonists.find(c => picked.has(c.id)) : null;
     let hint = '';
     if (state.inputMode === 'build' && state.selectedBuildingType) {
-        hint = state.selectedBuildingType === 'drill' ? `${TAP} BESIDE A SUPPLY PILE` : `${TAP} THE STREET TO BUILD`;
+        hint = state.selectedBuildingType === 'drill' ? `${TAP} BESIDE A PILE. TOUCH A GENERATOR FOR +50%` : `${TAP} THE STREET TO BUILD`;
     } else if (picked.size) {
         hint = `${one ? one.name.toUpperCase() : picked.size + ' PICKED'}: ${TAP} A PILE OR THE STREET`;
     } else if (state.tutorialStep != null && COACH[state.tutorialStep]) {
@@ -119,7 +120,8 @@ export function updateHUD(state, callbacks) {
 
     const b = state.buildings.find(k => k.id === state.selectedBuildingId);
     ui.sel.hidden = !b;
-    if (b) ui.selText.textContent = `${BuildingType[b.type].name.toUpperCase()}: ${BuildingType[b.type].desc.toUpperCase()}`;
+    ui.selBtn.hidden = b?.type === 'beacon';   // the clock stays
+    if (b) ui.selText.textContent = `${BuildingType[b.type].name.toUpperCase()}: ${BuildingType[b.type].desc.toUpperCase().replace('4 MORE', b.type === 'shelter' && state.perks.includes('bunks') ? '6 MORE' : '4 MORE')}`;
 
     ui.toast.textContent = state.toastMessage?.text || '';
     ui.toast.hidden = !state.toastMessage;
@@ -128,13 +130,51 @@ export function updateHUD(state, callbacks) {
     updateSaveIndicator(state);
     updateSettings(state, callbacks);
     updateVictory(state, callbacks);
+    updatePick(state, callbacks);
 }
 
 function createHR() { return document.createElement('hr'); }
 
+// Prices move (clock stages, cheap rigs), so a card redraws its cost only when it changes.
+function showCost(card, price) {
+    const box = card.querySelector('.cost'), key = JSON.stringify(price);
+    if (box.dataset.key === key) return;
+    box.dataset.key = key; box.textContent = '';
+    for (const [r, a] of Object.entries(price || {})) box.append(icon('res_' + r), el('em', null, a >= 1000 ? `${a / 1000}K` : String(a)));
+}
+
+function updatePick(state, callbacks) {
+    const box = document.getElementById('tutorial-overlay');
+    const offer = !state.demoMode && pendingPick(state);
+    if (!offer) { if (box.dataset.for === 'pick') { box.dataset.for = ''; box.style.display = 'none'; } return; }
+    state.isPaused = true;
+    box.style.display = 'flex';
+    if (box.dataset.for === 'pick') return;
+    box.dataset.for = 'pick';
+    box.textContent = '';
+    const card = el('div', 'win-card');
+    card.append(icon('beacon'), el('div', 'win-title', `STAGE ${clockStage(state)} IS UP`), el('div', 'win-sub', 'KEEP ONE UPGRADE'));
+    for (const p of offer) {
+        const b = el('button', 'pause-action-btn pick-btn');
+        b.dataset.pick = p.id;
+        b.append(el('strong', null, p.name), el('span', null, p.desc));
+        b.onclick = () => callbacks.onTakePick(p.id);
+        card.append(b);
+    }
+    box.append(card);
+}
+
+// The fewest days it has ever taken, kept on this device.
+function bestDay(day) {
+    let best = 0;
+    try { best = Number(localStorage.getItem('nyc2_best')) || 0; if (!best || day < best) localStorage.setItem('nyc2_best', day); } catch { /* private browsing */ }
+    return !best || day < best ? 'A NEW BEST' : `BEST ${best}`;
+}
+
 function updateVictory(state, callbacks) {
     const box = document.getElementById('tutorial-overlay');   // the one centre-screen card slot
     const show = state.victoryShown && !state.victoryDismissed;
+    if (!show && box.dataset.for === 'pick') return;
     box.style.display = show ? 'flex' : 'none';
     if (!show || box.dataset.for === 'win') return;
     box.dataset.for = 'win';
@@ -146,13 +186,13 @@ function updateVictory(state, callbacks) {
     const menu = el('button', 'pause-action-btn', 'MENU');
     menu.onclick = () => window.location.reload();
     card.append(img, el('div', 'win-title', 'THE STEAM CLOCK STANDS'),
-        el('div', 'win-sub', `DAY ${Math.floor(state.currentTick / 240) + 1}  ·  CREW OF ${state.colonists.length}`), keep, menu);
+        el('div', 'win-sub', `DAY ${Math.floor(state.currentTick / 240) + 1}  ·  CREW OF ${state.colonists.length}  ·  ${bestDay(Math.floor(state.currentTick / 240) + 1)}`), keep, menu);
     box.append(card);
 }
 
 function updatePauseOverlay(state, callbacks) {
     const el = document.getElementById('pause-overlay');
-    if (!state.isPaused || state.showSettings || (state.victoryShown && !state.victoryDismissed)) {
+    if (!state.isPaused || state.showSettings || (state.victoryShown && !state.victoryDismissed) || (!state.demoMode && pendingPick(state))) {
         el.style.display = 'none';
         return;
     }

@@ -2,8 +2,8 @@
 // frame at a time (window._film.step()), so every recording comes out the same. 24 frames a second;
 // the game ticks four times a second, so real speed is one tick every six frames.
 import { TILE_SIZE } from './world.js';
-import { BuildingType } from './state.js';
-import { canAfford, bedCount } from './systems.js';
+import { BuildingType, pendingPick, clockStage } from './state.js';
+import { canAfford, bedCount, clockProgress } from './systems.js';
 import { onPlay } from './sound.js';
 import { stream } from './film-stream.js';
 
@@ -109,7 +109,8 @@ export async function makeFilm(api, which) {
     }
     function think() {
         const R = state.resources;
-        if (canAfford('beacon', state)) return build('beacon', [home.col, home.row + 3]);
+        // Stages 1 and 2 go up as they can be paid for; the last one is the finale. The trailer times its own.
+        if (which === 'letsplay' && clockStage(state) < 2 && canAfford('beacon', state)) return build('beacon', [home.col, home.row + 3]);
         if (state.colonists.length >= bedCount(state) && R.materials >= 10) build('shelter', street());
         else if (count('generator') <= count('drill') && R.materials >= 15) build('generator', street());
         else if (R.materials >= 12 && R.power >= 2) { const at = drillSpot(); if (at) build('drill', at); }
@@ -123,10 +124,24 @@ export async function makeFilm(api, which) {
         let last = state.currentTick;
         fast = speed > 1;
         for (let i = 0; i < most && !until(); i++) {
+            if (pendingPick(state)) { if (live) yield* upgrade(); else api.take(pendingPick(state)[0].id); }
             if (state.currentTick - last >= every) { last = state.currentTick; think(); }
             yield* run(1, speed);
         }
         fast = false;
+    }
+
+    // The pick screen, on camera: say which one, hold on it, tap it.
+    function* take(id, hold) {
+        yield* run(hold, 0);
+        const b = document.querySelector(`#tutorial-overlay [data-pick="${id}"]`);
+        if (b) { const r = b.getBoundingClientRect(); finger(r.left + r.width / 2, r.top + r.height / 2); yield* run(9, 0); }
+        api.take(id); yield* run(16);
+    }
+    function* upgrade() {
+        const first = clockStage(state) === 1, line = first ? 'pick' : 'pick2';
+        fast = false; yield* say(line);
+        yield* take(first ? 'cheap' : 'bits', Math.round(voice[line].s * 24 * 0.75));
     }
 
     function* ending(lines) {
@@ -181,14 +196,14 @@ export async function makeFilm(api, which) {
         yield* play(() => state.colonists.length >= 8, 4, 500);
         yield* over();
         yield* say('crazy'); cut(...huddle(), 0.4); yield* part('crazy', 0.55); cut(home.col, home.row, 0.95);
-        yield* play(() => state.resources.materials >= 4000, 6, 700);
+        yield* play(() => clockStage(state) >= 2 && !pendingPick(state), 6, 900);
         yield* say('bar'); pan(home.col, home.row, 0.75);
-        yield* play(() => state.resources.materials >= 6500, 8, 600);
+        yield* play(() => clockProgress(state) >= 0.75, 8, 700);
         yield* say('almost'); cut(...huddle(), 0.38); pan(...huddle(), 0.3); yield* over(); cut(home.col, home.row, 0.85);
         yield* play(() => canAfford('beacon', state), 6, 900);
         yield* play(() => canAfford('beacon', state), 40, 2000);
         yield* say('ready'); cut(...huddle(), 0.34); yield* part('ready', 0.45); pan(home.col, home.row + 3, 0.55); yield* over();
-        think(); whistle(); cut(home.col + 0.5, home.row + 3, 0.4); pan(home.col + 0.5, home.row + 3, 0.6); yield* run(84);
+        card('beacon'); whistle(); cut(home.col + 0.5, home.row + 3, 0.4); pan(home.col + 0.5, home.row + 3, 0.6); yield* run(84);
         yield* say('won'); cut(home.col + 0.5, home.row + 3, 0.36); yield* part('won', 0.5); pan(home.col, home.row + 2, 0.75);
         yield* over(); yield* run(48, 0);
         yield* ending(['PLAY IT FREE, RIGHT NOW.', 'GASTOWN.JAYBULB.COM']);
@@ -209,11 +224,17 @@ export async function makeFilm(api, which) {
         yield* play(() => state.colonists.length >= 7, 5, 110);
         cap('BUILD A STREET THAT RUNS ITSELF.'); pan(home.col, home.row, 1.25);
         yield* play(() => state.resources.materials >= 3000, 8, 130);
+        cap('THE CLOCK GOES UP IN STAGES.'); cut(home.col, home.row + 3, 0.6); yield* run(20);
+        yield* play(() => canAfford('beacon', state), 8, 200);
+        build('beacon', [home.col, home.row + 3]); yield* run(30, 0);
+        cap('EACH ONE, KEEP AN UPGRADE.'); yield* take('cheap', 44);
         cap('NO TIMER. NOBODY GETS HURT.'); cut(bricks.col - 2, bricks.row + 2, 0.8);
         yield* play(() => false, 8, 80);
         cap(''); yield* play(() => canAfford('beacon', state), 40, 400);
+        card('beacon'); yield* run(2, 0); yield* take('bits', 20);
+        yield* play(() => canAfford('beacon', state), 40, 600);
         cap('RAISE THE STEAM CLOCK.'); cut(home.col, home.row + 3, 0.6); yield* run(40);
-        think(); whistle(); yield* run(110, 0);
+        card('beacon'); whistle(); yield* run(110, 0);
         yield* ending(['FREE IN YOUR BROWSER. ON IPHONE AND MAC.', 'GASTOWN.JAYBULB.COM']);
     }
 

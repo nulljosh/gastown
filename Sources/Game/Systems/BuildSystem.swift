@@ -5,6 +5,7 @@ final class BuildSystem {
     var ghostNode: SKSpriteNode?
 
     func canPlace(type: BuildingType, col: Int, row: Int, tileMap: TileMap, gameState: GameState) -> Bool {
+        if type == .beacon && gameState.buildings.contains(where: { $0.type == .beacon }) { return false }   // one clock, raised in place
         let ts = type.tileSize
         for r in row..<(row + ts.h) {
             for c in col..<(col + ts.w) {
@@ -17,14 +18,7 @@ final class BuildSystem {
             guard let node = ColonySystem.nodeNear(gameState, col: col, row: row),
                   !gameState.buildings.contains(where: { $0.type == .drill && ColonySystem.nodeNear(gameState, col: $0.col, row: $0.row)?.id == node.id }) else { return false }
         }
-        for (resource, amount) in type.cost {
-            if (gameState.resources[resource] ?? 0) < amount { return false }
-        }
-        return true
-    }
-
-    static func canAfford(_ type: BuildingType, _ gs: GameState) -> Bool {
-        type.cost.allSatisfy { (gs.resources[$0.key] ?? 0) >= $0.value }
+        return gameState.canAfford(type)
     }
 
     /// A tap does not have to land on the exact tile. The nearest spot that works, or nil.
@@ -51,7 +45,7 @@ final class BuildSystem {
     func place(type: BuildingType, col: Int, row: Int, tileMap: TileMap, gameState: GameState, pathfinder: Pathfinder) -> BuildingModel? {
         guard canPlace(type: type, col: col, row: row, tileMap: tileMap, gameState: gameState) else { return nil }
 
-        for (resource, amount) in type.cost {
+        for (resource, amount) in gameState.cost(of: type) ?? [:] {
             gameState.resources[resource, default: 0] -= amount
         }
 
@@ -74,14 +68,15 @@ final class BuildSystem {
             if crosses { gameState.colonists[i].pathCols = []; gameState.colonists[i].pathRows = []; gameState.colonists[i].pathIndex = 0 }
         }
 
-        let model = BuildingModel(id: UUID(), type: type, col: col, row: row)
+        let model = BuildingModel(id: UUID(), type: type, col: col, row: row, stage: type == .beacon ? 1 : nil)
         gameState.buildings.append(model)
         gameState.log("Built \(type.displayName)")
         return model
     }
 
-    func demolish(id: UUID, tileMap: TileMap, gameState: GameState, pathfinder: Pathfinder) {
-        guard let idx = gameState.buildings.firstIndex(where: { $0.id == id }) else { return }
+    @discardableResult
+    func demolish(id: UUID, tileMap: TileMap, gameState: GameState, pathfinder: Pathfinder) -> Bool {
+        guard let idx = gameState.buildings.firstIndex(where: { $0.id == id }), gameState.buildings[idx].type != .beacon else { return false }   // the clock stays
         let building = gameState.buildings[idx]
         let ts = building.type.tileSize
         for r in building.row..<(building.row + ts.h) {
@@ -93,6 +88,7 @@ final class BuildSystem {
         }
         gameState.buildings.remove(at: idx)
         gameState.log("Demolished \(building.type.displayName)")
+        return true
     }
 
     /// The building itself, faint, where it would land; a red tile where nothing fits.

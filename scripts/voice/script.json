@@ -7,10 +7,12 @@
  {"id": "drill", "take": 3, "say": "Drill. Drill, next to the pile. It digs by itself. I hired an agent, chat. He doesn't eat. He doesn't complain. He's cooking."},
  {"id": "one", "take": 3, "say": "You. Yeah, you. Apples. Go get apples. Not bricks. Apples. [sighs] Thank you, man."},
  {"id": "shelter", "take": 4, "say": "We need more guys. Shelter. Bed. Food. New guy. That's the prompt. That's the prompt right there."},
+ {"id": "pick", "take": 8, "say": "[excited] Chat! Chat, it's giving me a choice. Backs, bunks, or cheap rigs? Cheap rigs. Obviously."},
+ {"id": "pick2", "take": 8, "say": "Another one? Okay. Hard bits. The drills go harder. Make no mistakes."},
  {"id": "grow", "take": 4, "say": "[shouting] Swarm it! Swarm everything! More drills, more power, more beds. Zerg it!"},
  {"id": "crazy", "take": 5, "say": "Am I crazy, chat, or is this low-key fire? Dude. Dude. Dude. Look at my street."},
  {"id": "bar", "take": 5, "say": "Wait, wait, wait. Hold on. Is that a live update board? The clock bar. Look. It's creeping."},
  {"id": "almost", "take": 6, "say": "[whispering] Don't talk to me. Nobody talk to me right now. We are so close."},
- {"id": "ready", "take": 6, "say": "Okay. Listen to me very carefully. Eight thousand bricks. One thousand power. If this fails, everybody's fired."},
+ {"id": "ready", "take": 6, "say": "Okay. Listen to me very carefully. Last stage. Five thousand six hundred bricks. If this fails, everybody's fired."},
  {"id": "won", "take": 7, "say": "[shouting] Let's go! Let's go! It's up! The clock is up! [laughs] I built that. Okay, they built that. I yelled."}
 ]

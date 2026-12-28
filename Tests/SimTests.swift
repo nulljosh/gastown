@@ -234,11 +234,40 @@ final class SimTests: XCTestCase {
         XCTAssertNil(cs.recruitTick(gameState: gs), "no food")
     }
 
-    func testVictoryIsTheBeacon() {
+    func testTheClockRisesInThreeStagesWithTwoPicks() {
         let gs = GameState()
+        gs.resources = [.materials: 9000, .power: 2000]
         XCTAssertFalse(ColonySystem.isVictory(gs))
-        gs.buildings = [BuildingModel(id: UUID(), type: .beacon, col: 0, row: 0)]
+        gs.buildings = [BuildingModel(id: UUID(), type: .beacon, col: 0, row: 0, stage: 1)]
+        XCTAssertEqual(gs.pendingPick, [.backs, .bunks, .cheap])
+        XCTAssertFalse(gs.takePick(.bits), "not on offer yet")
+        gs.pickBuilding(.shelter)
+        XCTAssertNil(gs.selectedBuildingType, "nothing is built until the pick is made")
+        XCTAssertTrue(gs.takePick(.cheap))
+        XCTAssertNil(gs.pendingPick)
+        XCTAssertEqual(gs.cost(of: .generator), [.materials: 8])
+        XCTAssertTrue(gs.raiseClock())
+        XCTAssertTrue(gs.takePick(.door))
+        XCTAssertFalse(ColonySystem.isVictory(gs))
+        XCTAssertTrue(gs.raiseClock())
         XCTAssertTrue(ColonySystem.isVictory(gs))
+        XCTAssertFalse(gs.raiseClock())
+        XCTAssertEqual(gs.resources, [.materials: 1400, .power: 1000])
+    }
+
+    func testADrillTouchingAGeneratorDigsHalfAsMuchAgain() {
+        func run(beside: Bool) -> Int {
+            let gs = GameState()
+            gs.resources = [.materials: 0, .power: 100]
+            gs.resourceNodes = [ResourceModel(id: UUID(), type: .materials, col: 10, row: 10, remaining: 50, maxAmount: 50, respawnTicks: 60)]
+            gs.buildings = [BuildingModel(id: UUID(), type: .drill, col: 10, row: 11)]
+            if beside { gs.buildings.append(BuildingModel(id: UUID(), type: .generator, col: 11, row: 11)) }
+            let cs = ColonySystem()
+            for t in 1...80 { gs.currentTick = t; cs.machineTick(gameState: gs) }
+            return gs.resources[.materials] ?? 0
+        }
+        XCTAssertEqual(run(beside: false), 20)
+        XCTAssertEqual(run(beside: true), 30)
     }
 
     // MARK: - One tap orders
@@ -291,7 +320,7 @@ final class SimTests: XCTestCase {
 
     func testClockProgressIsTheLesserOfItsTwoCosts() {
         let gs = GameState()
-        gs.resources = [.materials: 8000, .power: 250]
+        gs.resources = [.materials: 100]
         XCTAssertEqual(ColonySystem.clockProgress(gs), 0.25, accuracy: 0.001)
     }
 

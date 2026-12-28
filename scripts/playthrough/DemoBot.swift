@@ -10,14 +10,14 @@ struct DemoBot {
 
     mutating func tick(_ gs: GameState, jobs: JobSystem, pathfinder: Pathfinder,
                        canPlace: (BuildingType, Int, Int) -> Bool, place: (BuildingType, Int, Int) -> Bool) {
+        if let offer = gs.pendingPick { gs.takePick(offer[0]) }
         guard gs.currentTick % 60 == 0, let first = gs.colonists.first else { return }
         if home == nil { home = (first.col, first.row) }
         let mats = gs.resources[.materials] ?? 0, power = gs.resources[.power] ?? 0, food = gs.resources[.food] ?? 0
         func count(_ t: BuildingType) -> Int { gs.buildings.filter { $0.type == t }.count }
-        let beacon = BuildingType.beacon.cost
 
-        if mats >= beacon[.materials]! && power >= beacon[.power]! { _ = buildNearHome(.beacon, canPlace, place) }
-        else if gs.colonists.count >= ColonySystem.baseBeds + ColonySystem.bedsPerShelter * count(.shelter) && mats >= 10 { _ = buildNearHome(.shelter, canPlace, place) }
+        if gs.canAfford(.beacon) { if !gs.raiseClock() { _ = buildNearHome(.beacon, canPlace, place) } }
+        else if gs.colonists.count >= ColonySystem.beds(gs) && mats >= 10 { _ = buildNearHome(.shelter, canPlace, place) }
         else if count(.generator) <= count(.drill) && mats >= 15 { _ = buildNearHome(.generator, canPlace, place) }
         else if mats >= 12 && power >= 2 { _ = buildDrill(gs, canPlace, place) }
 

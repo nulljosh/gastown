@@ -6,7 +6,7 @@ You run a small crew in Vancouver. Gather supplies, build machines that do the g
 
 1. Tap a supply pile. Your crew walks over and works it.
 2. Tap a build card at the bottom, then tap the street to put the building down.
-3. Fill the clock bar at the top. When it is full, build the Steam Clock.
+3. Fill the clock bar at the top and raise the Steam Clock, three stages in all.
 
 ## Supplies
 
@@ -39,19 +39,45 @@ Once a day a new person joins if there is a spare bed and 10 food. You start wit
 | Shelter | 10 materials | Beds for 4 more crew |
 | Generator | 15 materials | Makes power on its own |
 | Drill | 12 materials, 2 power | Put it beside a pile. It mines that pile for you and burns power. One drill per pile |
-| Steam Clock | 8,000 materials, 1,000 power | Raise it to win |
+| Steam Clock | See below | Three stages. Raise all three to win |
 
 A card is dim when you cannot afford it yet. Tap it anyway and it tells you what is missing. You do not have to hit the exact tile: the building lands on the nearest spot that fits, and a drill snaps to the nearest pile.
 
-To remove a building, tap it and press REMOVE.
+To remove a building, tap it and press REMOVE. The Steam Clock stays.
+
+## The Steam Clock
+
+| Stage | Cost | When it is up |
+| --- | --- | --- |
+| 1 | 400 materials | Keep one of Strong Backs, Bunk Beds or Cheap Rigs |
+| 2 | 2,000 materials, 250 power | Keep one of Big Boilers, Hard Bits or Open Door |
+| 3 | 5,600 materials, 750 power | You win |
+
+Build stage 1 on the street like any building. After that, tap the Steam Clock card to raise it.
+
+| Upgrade | What it does |
+| --- | --- |
+| Strong Backs | Your crew gathers 50% faster |
+| Bunk Beds | Every shelter holds 6 |
+| Cheap Rigs | Generators and drills cost half |
+| Big Boilers | Generators make 50% more |
+| Hard Bits | Drills dig 50% more |
+| Open Door | Newcomers twice a day, no food needed |
+
+## The drill bonus
+
+A drill that touches a generator, corners count, digs 50% more. It shows +50%.
+
+The win screen shows how many days you took and your best.
 
 ## A good opening
 
 1. Tap a pile of bricks so the crew starts on materials.
 2. Build a Generator.
-3. Build Drills beside brick piles. Keep roughly one Generator for every Drill, or the drills stall.
-4. Send one or two of the crew to food, and build a Shelter when the beds are full.
-5. Keep adding drills and generators until the clock bar fills, then build the Steam Clock.
+3. Build Drills beside brick piles, touching a Generator where you can. One Generator powers two Drills.
+4. Raise stage 1 early. Its upgrade pays for itself.
+5. Send one or two of the crew to food, and build a Shelter when the beds are full.
+6. Keep adding drills and generators, then raise stages 2 and 3.
 
 ## Moving around
 

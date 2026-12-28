@@ -19,7 +19,10 @@ extension GameScene {
                 gameState.selectedBuildingType = .drill; placeBuilding(col: n.col + dc, row: n.row + dr); break
             }
         }
-        if beacon { near(.beacon) }
+        if beacon {
+            near(.beacon)
+            if let i = gameState.buildings.firstIndex(where: { $0.type == .beacon }) { gameState.buildings[i].stage = 3 }
+        }
         gameState.selectedBuildingType = nil
         if let ore = ores.first { for c in gameState.colonists { jobSystem.commandGather(colonistId: c.id, node: ore, gameState: gameState, pathfinder: pathfinder) } }
     }
