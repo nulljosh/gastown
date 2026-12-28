@@ -152,7 +152,7 @@ function updatePick(state, callbacks) {
     if (box.dataset.for === 'pick') return;
     box.dataset.for = 'pick';
     box.textContent = '';
-    const card = el('div', 'win-card');
+    const card = el('div', 'win-card pick-card');
     card.append(icon('beacon'), el('div', 'win-title', `STAGE ${clockStage(state)} IS UP`), el('div', 'win-sub', 'KEEP ONE UPGRADE'));
     for (const p of offer) {
         const b = el('button', 'pause-action-btn pick-btn');

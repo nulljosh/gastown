@@ -442,9 +442,12 @@ canvas#minimap {
     .goal { width:300px; }
     .card { height:76px; width:92px; }
     .card > img { height:30px; }
+    .card strong { font-size:10px; white-space:nowrap; }
     #minimap-container { display:none; }
     .toast { bottom:calc(max(10px, env(safe-area-inset-bottom)) + 96px); }
     .sel { bottom:calc(max(10px, env(safe-area-inset-bottom)) + 88px); left:auto; right:10px; transform:none; }
+    .pick-card { gap:6px; padding:14px 24px; }
+    .pick-card img { display:none; }
 }
 
 /* Pause Overlay */

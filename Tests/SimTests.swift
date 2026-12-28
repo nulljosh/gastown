@@ -322,6 +322,9 @@ final class SimTests: XCTestCase {
         let gs = GameState()
         gs.resources = [.materials: 100]
         XCTAssertEqual(ColonySystem.clockProgress(gs), 0.25, accuracy: 0.001)
+        gs.buildings = [BuildingModel(id: UUID(), type: .beacon, col: 0, row: 0, stage: 1)]   // stage two wants both
+        gs.resources = [.materials: 2000, .power: 50]
+        XCTAssertEqual(ColonySystem.clockProgress(gs), 0.2, accuracy: 0.001)
     }
 
     // MARK: - Coach

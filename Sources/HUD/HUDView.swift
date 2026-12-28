@@ -89,7 +89,7 @@ struct HUDView: View {
                 .padding(10)
 
                 if gameState.isPaused && !gameState.showSettings && !winShowing && offer == nil { pauseCard }
-                if let offer, !winShowing { pickCard(offer) }
+                if let offer, !winShowing { pickCard(offer, short: geo.size.height < 480) }
                 if winShowing { winCard }
                 if gameState.showSettings { SettingsView(gameState: gameState) }
             }
@@ -295,11 +295,11 @@ struct HUDView: View {
 
     private var offer: [Perk]? { gameState.isMenuBackdrop ? nil : gameState.pendingPick }
 
-    private func pickCard(_ offer: [Perk]) -> some View {
+    private func pickCard(_ offer: [Perk], short: Bool) -> some View {
         ZStack {
             HUD.ink.opacity(0.55).ignoresSafeArea()
             VStack(spacing: 10) {
-                Pixel(name: "beacon", height: 96)
+                if !short { Pixel(name: "beacon", height: 96) }   // a phone on its side has no room for it
                 Text("STAGE \(gameState.clockStage) IS UP")
                     .font(.gastown(size: 26, weight: .bold))
                     .foregroundStyle(HUD.gold)
