@@ -105,6 +105,6 @@ final class InputHandler {
     }
 
     func handlePinch(scale: CGFloat) {
-        cameraController?.zoom(by: (1 - scale) * 2)
+        cameraController?.pinch(scale: scale)
     }
 }

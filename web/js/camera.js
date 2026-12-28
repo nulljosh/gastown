@@ -28,6 +28,11 @@ export class Camera {
         this.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoom - amount));
     }
 
+    // Fingers apart by twice the distance shows the world twice as big.
+    pinch(ratio) {
+        this.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoom / ratio));
+    }
+
     applyTransform(ctx, canvas) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.translate(canvas.width / 2, canvas.height / 2);

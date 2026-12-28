@@ -329,7 +329,7 @@ canvas#game {
 .chip.day.night::before { background:#8ab4ff; box-shadow:inset -4px 0 0 var(--panel); }
 .chip.pause { flex:none; width:44px; height:44px; padding:0; justify-content:center; font-size:15px; letter-spacing:0.12em; }
 .chip.pause:active, .card:active, .sel-btn:active { transform:translateY(2px); box-shadow:inset 0 2px 0 var(--edge), 0 1px 0 var(--ink); }
-@keyframes nudge { 50% { transform:translateY(-3px); } }
+@keyframes nudge { 50% { translate:0 -3px; } }   /* translate, not transform: the hint is centred with transform */
 
 .goal {
     position:absolute;

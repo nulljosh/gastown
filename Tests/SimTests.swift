@@ -327,6 +327,14 @@ final class SimTests: XCTestCase {
         XCTAssertEqual(ColonySystem.clockProgress(gs), 0.2, accuracy: 0.001)
     }
 
+    // MARK: - Camera
+
+    func testPinchingOutZoomsIn() {
+        let camera = CameraController()
+        camera.pinch(scale: 2)
+        XCTAssertEqual(camera.cameraNode.xScale, 0.5, accuracy: 0.001)
+    }
+
     // MARK: - Coach
 
     func testCoachMovesOnWhenThePlayerDoesTheThing() {

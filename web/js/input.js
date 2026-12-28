@@ -166,7 +166,7 @@ export function setupInput(canvas, camera, state, callbacks) {
 
     canvas.addEventListener('wheel', e => {
         e.preventDefault();
-        camera.zoomBy(e.deltaY * 0.002);
+        camera.zoomBy(-e.deltaY * 0.002);   // wheel up (or fingers apart on a trackpad) zooms in
     }, { passive: false });
 
     canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -174,11 +174,13 @@ export function setupInput(canvas, camera, state, callbacks) {
     // Touch support
     let touches = {};
     let lastPinchDist = null;
+    let pinched = false;   // lifting the fingers after a pinch is not a tap
 
     canvas.addEventListener('touchstart', e => {
         e.preventDefault();
         for (const t of e.changedTouches) touches[t.identifier] = { x: t.clientX, y: t.clientY };
 
+        if (Object.keys(touches).length > 1) pinched = true;
         if (Object.keys(touches).length === 1) {
             const t = e.changedTouches[0];
             dragStart = { sx: t.clientX, sy: t.clientY, cx: camera.x, cy: camera.y };
@@ -195,8 +197,7 @@ export function setupInput(canvas, camera, state, callbacks) {
             const [a, b] = ids.map(id => touches[id]);
             const dist = Math.hypot(a.x - b.x, a.y - b.y);
             if (lastPinchDist !== null) {
-                const delta = lastPinchDist - dist;
-                camera.zoomBy(delta * 0.005);
+                camera.pinch(dist / lastPinchDist);
             }
             lastPinchDist = dist;
         } else if (isDragging && dragStart && ids.length === 1) {
@@ -210,7 +211,7 @@ export function setupInput(canvas, camera, state, callbacks) {
 
     canvas.addEventListener('touchend', e => {
         const t0 = e.changedTouches[0];
-        if (dragStart && t0 && Object.keys(touches).length === 1 &&
+        if (!pinched && dragStart && t0 && Object.keys(touches).length === 1 &&
             Math.hypot(t0.clientX - dragStart.sx, t0.clientY - dragStart.sy) < 8) {
             const rect = canvas.getBoundingClientRect();
             const sx = (t0.clientX - rect.left) * (canvas.width / rect.width);
@@ -222,6 +223,6 @@ export function setupInput(canvas, camera, state, callbacks) {
         }
         for (const t of e.changedTouches) delete touches[t.identifier];
         if (Object.keys(touches).length < 2) lastPinchDist = null;
-        if (Object.keys(touches).length === 0) { isDragging = false; dragStart = null; }
+        if (Object.keys(touches).length === 0) { isDragging = false; dragStart = null; pinched = false; }
     });
 }
