@@ -1,14 +1,16 @@
 [
- {"id": "hi", "take": 1, "say": "[warmly] Okay, hi. So this is my first day in Gastown, and, um, it's raining. I've got four people, and a clock that doesn't work."},
- {"id": "marks", "take": 1, "say": "See the little yellow marks? That means they're waiting on me. No pressure."},
- {"id": "tap", "take": 1, "say": "So I tap the bricks, and... oh, they all just go. Nice."},
- {"id": "bricks", "take": 2, "say": "The bricks are adding up. That's most of the job, honestly. I tap a thing, people walk to it."},
- {"id": "generator", "take": 2, "say": "Now a generator. Tap the card, then the street. It just sits there making power."},
- {"id": "drill", "take": 3, "say": "And a drill, right beside the pile. [pleased] That one digs all by itself, so my crew can go and do something else."},
- {"id": "one", "take": 3, "say": "If I only want one person, I tap them first. You, go get apples. Thank you."},
- {"id": "shelter", "take": 4, "say": "Shelter next. A spare bed and some food, and somebody new turns up tomorrow."},
- {"id": "grow", "take": 4, "say": "From here it's more of everything. More drills, more power, more hands."},
- {"id": "bar", "take": 4, "say": "[quietly] That bar at the top is the clock. Watch it creep."},
- {"id": "ready", "take": 5, "say": "Okay. Enough bricks, enough power. Moment of truth."},
- {"id": "won", "take": 5, "say": "[laughs] There it is! The Steam Clock. I built that. Well, they built that."}
+ {"id": "hi", "take": 1, "say": "[excited] Okay okay okay. Chat. Chat. It's raining. Why is it raining. I got four guys and a clock that does not work."},
+ {"id": "marks", "take": 1, "say": "They got little yellow marks. That's them going, boss, what do we do. I don't know! Do stuff!"},
+ {"id": "tap", "take": 1, "say": "Bricks. Tap the bricks. Watch. Wait. [gasps] They all went? All of them? Make no mistakes, boys."},
+ {"id": "bricks", "take": 2, "say": "Chat, listen to that. Knock, knock, knock. Bing. Bong. Money. Well. Bricks."},
+ {"id": "generator", "take": 2, "say": "Generator. Card, street, boom. Launch it. Launch it, man. [laughs] It makes power by itself? Actually crazy."},
+ {"id": "drill", "take": 3, "say": "Drill. Drill, next to the pile. It digs by itself. I hired an agent, chat. He doesn't eat. He doesn't complain. He's cooking."},
+ {"id": "one", "take": 3, "say": "You. Yeah, you. Apples. Go get apples. Not bricks. Apples. [sighs] Thank you, man."},
+ {"id": "shelter", "take": 4, "say": "We need more guys. Shelter. Bed. Food. New guy. That's the prompt. That's the prompt right there."},
+ {"id": "grow", "take": 4, "say": "[shouting] Swarm it! Swarm everything! More drills, more power, more beds. Zerg it!"},
+ {"id": "crazy", "take": 5, "say": "Am I crazy, chat, or is this low-key fire? Dude. Dude. Dude. Look at my street."},
+ {"id": "bar", "take": 5, "say": "Wait, wait, wait. Hold on. Is that a live update board? The clock bar. Look. It's creeping."},
+ {"id": "almost", "take": 6, "say": "[whispering] Don't talk to me. Nobody talk to me right now. We are so close."},
+ {"id": "ready", "take": 6, "say": "Okay. Listen to me very carefully. Eight thousand bricks. One thousand power. If this fails, everybody's fired."},
+ {"id": "won", "take": 7, "say": "[shouting] Let's go! Let's go! It's up! The clock is up! [laughs] I built that. Okay, they built that. I yelled."}
 ]

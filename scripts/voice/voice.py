@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 here, RATE = Path(__file__).parent, 44100
+TEMPO = 1.14   # a streamer talks fast
 SITE = "https://turing.jaybulb.com/api/"
 script = json.loads((here / "script.json").read_text())
 only = [int(x) for x in sys.argv[1:]]
@@ -34,7 +35,7 @@ NUMBERS = {"1": "one", "2": "two", "3": "three", "5": "five", "8": "eight", "9":
 
 
 def plain(s):
-    s = re.sub(r"\[[^\]]*\]", "", s).lower().replace("three hundred", "300").replace("going to", "gonna")
+    s = re.sub(r"\[[^\]]*\]", "", s).lower().replace("three hundred", "300").replace("going to", "gonna").replace("eight thousand", "8000").replace("one thousand", "1000")
     return [NUMBERS.get(w, w) for w in re.sub(r"[^a-z0-9 ]", "", s.replace("-", " ")).split() if w not in ("um", "uh", "oh")]
 
 
@@ -86,7 +87,7 @@ for take in sorted({x["take"] for x in script}):
     sound = np.frombuffer(run("-i", "-", "-f", "f32le", "-ac", "1", "-ar", str(RATE), "-", feed=mp3), np.float32)
     ok = True
     for line, clip in zip(lines, cut(sound, lines)):
-        run("-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-b:a", "192k", here / f"{line['id']}.mp3", feed=clip.tobytes())
+        run("-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-filter:a", f"atempo={TEMPO}", "-b:a", "192k", here / f"{line['id']}.mp3", feed=clip.tobytes())
         score, heard = alike(clip, line["say"])
         ok &= score > .85
         print(f"{'ok ' if score > .85 else 'BAD'} {score:.2f} {line['id']} {len(clip) / RATE:.1f}s: {heard}", flush=True)

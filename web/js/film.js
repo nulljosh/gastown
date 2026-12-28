@@ -5,6 +5,7 @@ import { TILE_SIZE } from './world.js';
 import { BuildingType } from './state.js';
 import { canAfford, bedCount } from './systems.js';
 import { onPlay } from './sound.js';
+import { stream } from './film-stream.js';
 
 const T = TILE_SIZE, REAL = 1 / 6;
 
@@ -74,11 +75,15 @@ export async function makeFilm(api, which) {
     }
 
     function* over() { while (shot < talkEnd) yield* run(1); }
+    // The let's play is a livestream: webcam, chat and its own captions
+    const live = which === 'letsplay' ? stream(api) : null;
     function* say(id) {
         yield* over();
         cues.push({ id, frame: shot });
-        cap(voice[id].text); capEl.classList.add('say');
-        talkEnd = shot + Math.ceil(voice[id].s * 24) + 8;
+        const frames = Math.ceil(voice[id].s * 24) + 8;
+        if (live) { cap(''); live.say(id, voice[id].text, frames); }
+        else { cap(voice[id].text); capEl.classList.add('say'); }
+        talkEnd = shot + frames;
     }
     const whistle = () => cues.push({ id: 'whistle', frame: shot });
 
@@ -132,47 +137,60 @@ export async function makeFilm(api, which) {
         const u = document.createElement('small'); u.textContent = lines[1];
         end.append(img, b, s, u); document.body.append(end);
         tapEl.hidden = true; cap('');
+        live?.end();
         for (let i = 0; i < 110; i++) yield;
     }
 
     const won = () => state.victoryShown;
     const bricks = pile('materials'), apples = pile('food');
 
+    // A stream edit: jump cuts to faces and machines while the line is being said. A smaller zoom is closer.
+    const huddle = () => ['col', 'row'].map(k => state.colonists.reduce((a, c) => a + c[k], 0) / state.colonists.length);
+    function* part(id, share) { yield* run(Math.round(voice[id].s * 24 * share)); }
+    const closeOn = (b, zoom = 0.36) => cut(b.col, b.row, zoom);
+
     function* letsplay() {
-        cut(home.col, home.row, 0.62);
-        yield* say('hi');
-        yield* say('marks');
-        yield* say('tap'); yield* run(44);
-        tap(bricks.col, bricks.row); yield* run(30); pan(bricks.col, bricks.row); yield* over(); yield* run(60);
-        yield* say('bricks'); yield* run(96, 0.5); yield* over();
-        yield* say('generator'); pan(home.col, home.row); yield* run(56);
+        cut(...huddle(), 0.36);
+        yield* say('hi'); yield* part('hi', 0.5); cut(home.col, home.row, 0.8);
+        yield* say('marks'); cut(...huddle(), 0.33);
+        yield* say('tap'); cut(home.col, home.row, 0.62); yield* run(44);
+        tap(bricks.col, bricks.row); yield* run(30); pan(bricks.col, bricks.row, 0.42); yield* over(); yield* run(36);
+        yield* say('bricks'); closeOn(bricks, 0.34); yield* run(96, 0.5); yield* over();
+        yield* say('generator'); pan(home.col, home.row, 0.62); yield* run(56);
         card('generator'); yield* run(30);
-        place(home.col + 3, home.row + 3); spot = 2; yield* over(); yield* run(36);
+        place(home.col + 3, home.row + 3); spot = 2; yield* run(14); cut(home.col + 3, home.row + 3, 0.36); yield* over(); yield* run(36);
+        pan(home.col, home.row, 0.6);
         yield* play(() => canAfford('drill', state), 1, 400, 9999);
-        yield* say('drill'); pan(bricks.col, bricks.row); yield* run(40);
+        yield* say('drill'); pan(bricks.col, bricks.row, 0.6); yield* run(40);
         card('drill'); yield* run(30);
-        place(bricks.col, bricks.row); yield* over(); yield* run(72, 0.5);
+        place(bricks.col, bricks.row); yield* run(14); closeOn(bricks); yield* over(); yield* run(72, 0.5);
         if (apples) {
-            yield* say('one'); pan(apples.col, apples.row, 0.75); yield* run(56);
+            yield* say('one'); pan(apples.col, apples.row, 0.6); yield* run(56);
             const c = [...state.colonists].sort((a, b) => dist(a, apples) - dist(b, apples))[0];
             const x = c._renderX ?? (c.col + 0.5) * T, y = (c._renderY ?? (c.row + 0.5) * T) - 6;
             finger(...screenAt(x, y)); api.tapAt(x, y); yield* run(30);
-            tap(apples.col, apples.row); yield* over(); yield* run(48);
+            tap(apples.col, apples.row); yield* run(14); closeOn(apples, 0.4); yield* over(); yield* run(36);
         }
-        yield* say('shelter'); pan(home.col, home.row, 0.75);
+        yield* say('shelter'); pan(home.col, home.row, 0.62);
         yield* play(() => canAfford('shelter', state), 1, 300, 9999);
         card('shelter'); yield* run(30);
-        place(home.col - 3, home.row + 3); spot = 1; yield* over(); yield* run(36);
-        yield* say('grow'); pan(home.col, home.row, 1.15); yield* run(72);
+        place(home.col - 3, home.row + 3); spot = 1; yield* run(14); cut(home.col - 3, home.row + 3, 0.38); yield* over(); yield* run(36);
+        yield* say('grow');
+        for (const b of state.buildings.slice(-3)) { closeOn(b); yield* run(22); }
+        cut(home.col, home.row, 0.7); pan(home.col, home.row, 1.15);
         yield* play(() => state.colonists.length >= 8, 4, 500);
         yield* over();
+        yield* say('crazy'); cut(...huddle(), 0.4); yield* part('crazy', 0.55); cut(home.col, home.row, 0.95);
         yield* play(() => state.resources.materials >= 4000, 6, 700);
-        yield* say('bar');
+        yield* say('bar'); pan(home.col, home.row, 0.75);
+        yield* play(() => state.resources.materials >= 6500, 8, 600);
+        yield* say('almost'); cut(...huddle(), 0.38); pan(...huddle(), 0.3); yield* over(); cut(home.col, home.row, 0.85);
         yield* play(() => canAfford('beacon', state), 6, 900);
         yield* play(() => canAfford('beacon', state), 40, 2000);
-        yield* say('ready'); pan(home.col, home.row + 3, 0.6); yield* over();
-        think(); whistle(); yield* run(84);
-        yield* say('won'); yield* over(); yield* run(48, 0);
+        yield* say('ready'); cut(...huddle(), 0.34); yield* part('ready', 0.45); pan(home.col, home.row + 3, 0.55); yield* over();
+        think(); whistle(); cut(home.col + 0.5, home.row + 3, 0.4); pan(home.col + 0.5, home.row + 3, 0.6); yield* run(84);
+        yield* say('won'); cut(home.col + 0.5, home.row + 3, 0.36); yield* part('won', 0.5); pan(home.col, home.row + 2, 0.75);
+        yield* over(); yield* run(48, 0);
         yield* ending(['PLAY IT FREE, RIGHT NOW.', 'GASTOWN.JAYBULB.COM']);
     }
 
@@ -206,6 +224,7 @@ export async function makeFilm(api, which) {
         step() {
             const r = film.next();
             shot++;
+            live?.step(shot);
             if (state.isNight !== wasNight) { wasNight = state.isNight; cues.push({ id: wasNight ? 'night' : 'day', frame: shot }); }
             if (capEl.classList.contains('say') && shot >= talkEnd) cap('');
             api.draw();

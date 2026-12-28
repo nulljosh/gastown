@@ -401,6 +401,42 @@ def grounded(c):
     return under
 
 
+def streamer(mouth=0):
+    """The let's play's webcam: an original streamer, shaggy hair, stubble, headset and mic. Film only, not in the apps."""
+    coat, coatD, coatL = CREW[1][:3]
+    c = C(48, 48)
+    c.rect(7, 37, 34, 11, coat); c.rect(7, 37, 34, 2, coatL); c.rect(33, 39, 8, 9, coatD); c.rect(21, 37, 6, 4, "ink")   # hoodie
+    c.rect(18, 40, 2, 8, "white"); c.rect(28, 40, 2, 8, "white")                                                      # strings
+    c.rect(12, 12, 24, 25, "skin"); c.rect(31, 15, 5, 22, "skinD"); c.rect(13, 36, 22, 1, "skinD")                     # head
+    for x in range(14, 34):                                                                                           # stubble
+        for y in range(29, 36):
+            if (x + y) % 2 == 0 and (y > 31 or x < 19 or x > 28):
+                c.px(x, y, "skinD")
+    c.rect(9, 7, 30, 7, "woodD"); c.rect(11, 5, 26, 2, "woodD"); c.rect(14, 3, 20, 2, "woodD")                         # hair
+    for x, y, w in ((8, 5, 4), (12, 2, 4), (19, 0, 3), (21, 1, 5), (31, 1, 4), (36, 4, 4), (6, 11, 4), (38, 9, 4)):   # tufts
+        c.rect(x, y, w, 3, "woodD")
+    for x, deep in zip(range(11, 37, 2), (4, 4, 3, 4, 3, 2, 3, 1, 1, 2, 1, 3, 4)):                                    # fringe, swept
+        c.rect(x, 14, 2, deep - 1, "woodD")
+    c.rect(8, 10, 5, 23, "woodD"); c.rect(35, 10, 5, 23, "woodD"); c.rect(5, 29, 5, 4, "woodD"); c.rect(38, 29, 5, 4, "woodD")
+    c.rect(14, 6, 9, 2, "wood"); c.rect(12, 8, 5, 2, "wood"); c.rect(28, 9, 7, 2, "wood"); c.rect(24, 4, 6, 1, "wood")                           # shine
+    for x in (17, 27):                                                                                                # eyes
+        c.rect(x, 20, 4, 6 if mouth else 5, "ink"); c.rect(x, 20, 2, 2, "white")
+        c.rect(x - 1, 18 - mouth, 6, 1, "woodD")                                                                      # brows jump
+    c.rect(14, 27, 3, 2, "clayL"); c.rect(31, 27, 3, 2, "clayL")
+    if mouth:
+        c.rect(20, 29, 8, 6, "ink"); c.rect(21, 33, 6, 2, "red"); c.rect(21, 29, 6, 1, "white")
+    else:
+        c.rect(20, 31, 8, 2, "ink")
+    c.rect(9, 8, 3, 14, "steelD"); c.rect(36, 8, 3, 14, "steelD"); c.rect(12, 2, 24, 3, "steel")                       # headset
+    for x in (6, 36):
+        c.rect(x, 18, 6, 12, "ink"); c.rect(x + 1, 19, 4, 10, "steel"); c.rect(x + 2, 21, 2, 6, "yellow")
+    c.rect(9, 30, 2, 7, "steelD"); c.rect(11, 36, 7, 2, "steelD"); c.rect(17, 34, 6 if not mouth else 3, 5, "ink")      # mic boom
+    c.outline()
+    return c
+
+
+FILM = {"streamer_0": lambda: streamer(0), "streamer_1": lambda: streamer(1)}   # web only
+
 SPRITES = {
     "tile_road": tile_road, "tile_sidewalk": tile_sidewalk, "tile_building": lambda: roof(2),
     "tile_billboard": tile_billboard, "tile_subway": tile_subway, "tile_sewer": tile_sewer, "tile_empty": tile_empty,
@@ -434,7 +470,7 @@ def main():
     drawn = {name: fn().im for name, fn in SPRITES.items()}
     os.makedirs(WEB, exist_ok=True)
     for f in os.listdir(WEB):
-        if f.endswith(".png") and f[:-4] not in drawn:
+        if f.endswith(".png") and f[:-4] not in drawn and f[:-4] not in FILM:
             os.remove(os.path.join(WEB, f))
     for d in os.listdir(ASSETS):   # sprites that are gone leave the app too
         if d.endswith(".imageset") and d[:-9] not in drawn:
@@ -444,6 +480,9 @@ def main():
     for name, im in drawn.items():
         write(name, im)
         im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(WEB, f"{name}.png"), optimize=True)
+    for name, fn in FILM.items():
+        im = fn().im
+        im.resize((im.width * 4, im.height * 4), Image.NEAREST).save(os.path.join(WEB, f"{name}.png"), optimize=True)
     if "--sheet" in sys.argv:
         out = sys.argv[sys.argv.index("--sheet") + 1]
         cell = 136
