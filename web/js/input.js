@@ -41,7 +41,7 @@ export function setupInput(canvas, camera, state, callbacks) {
                 state.isPaused = !state.isPaused;
                 safe(() => callbacks.onHudUpdate());
                 break;
-            case '1': case '2': case '3': case '4': {
+            case '1': case '2': case '3': case '4': case '5': {
                 const type = BuildingTypes[parseInt(e.key) - 1];
                 if (type) safe(() => callbacks.onPickBuilding(type));
                 break;

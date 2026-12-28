@@ -6,7 +6,12 @@ Gastown is the new name for NYC Survive. Joshua locked it on 2026-10-21. The App
 
 Get Gastown 2.0.0 through CI and into App Review, then keep polishing. Stop at 96% weekly usage (the usage hook prints it every prompt). The headless bots are the win check: `node web/sim.mjs` and `scripts/playthrough.sh`. Both must keep winning after any rule change, with the same rules on web and native.
 
-## 2.2.0, 2026-12-27 (read this first)
+## 2.3.0, 2026-12-28 (read this first)
+
+- **What changed.** Thieves (the only enemy) and the Guard Dog, on web and native with the same rules (`web/js/thieves.js`, `Sources/Game/Systems/ThiefSystem.swift`). Pinch zoom direction fixed. The web hint no longer slides.
+- **Local limit.** `scripts/playthrough.sh` asks for Swift 6, which the iMac's compiler lacks. Run it on GitHub, or compile by hand with `-swift-version 5`.
+
+## 2.2.0, 2026-12-27
 
 - **What changed.** One tap on a pile sends the crew, build cards are always on screen and snap into place, a clock bar shows the goal, one help line replaced the tutorial, and every sprite is new. Rules and numbers did not change. How to play: `docs/RULES.md`.
 - **Checked.** Web: `node --test`, and headless pictures of phone, landscape phone and desktop. Native: only on GitHub's Macs (SimTests, the playthrough, and `testColonyScreens`, whose pictures land in the `shots` artifact of a pull request). Nobody has played native 2.2.0 by hand.
@@ -19,7 +24,7 @@ Get Gastown 2.0.0 through CI and into App Review, then keep polishing. Stop at 9
 - **Rules.** Web and native share the same rules. Both bots win in about 12 days.
 - **The map.** Burrard Inlet and False Creek (water is `TileType.empty`), seawall paths, one bridge and SkyTrain stations. It rains on both platforms.
 - **Tests and CI.** 6 web tests and 19 Swift tests pass locally. The test workflow runs the scheme test target, which is fixed. The last full green run on main was `d57633f`; `66db5bd` was still queued at 11:52 PT. CI goes yellow when pushes land close together (cancel-in-progress), so batch pushes.
-- **Repo and domain.** Repo is `nulljosh/gastown` (public), folder `~/Documents/Code/gastown`. Labs CLAUDE.md and .gitignore are updated for the rename. The landing is at gastown.jaybulb.com, and nyc.jaybulb.com still serves.
+- **Repo and domain.** Repo is `nulljosh/gastown` (public), folder `~/Documents/Code/gastown`. Labs CLAUDE.md and .gitignore are updated for the rename. The landing is at gastown.jaybulb.com. The old nyc.jaybulb.com address was removed on 2026-12-28.
 - **Brand and art.** New sprite set, Gastown Sans (rebuilt by `scripts/gen_font.py`), a blue Steam Clock icon and brand kit in `brand/` (BRAND.md, brand-board.png). The README has new screenshots. `scripts/gen_sprites.py` draws the sprites, and `scripts/gen_landing_art.py` makes the landing art from our own sprites.
 - **Still on old names on purpose.** Bundle IDs `com.heyitsmejosh.nyc*`, the Worker name `nyc`, web save key `nyc2_save_`, native save folder `NYCSurvive`, the `nyc-theme` keys and `nyc-controls-hint-seen`.
 - **QA hooks.** `-colony` builds a small working colony on both platforms. `-colony -beacon` also raises the clock and shows the win banner. Use them for store screenshots.

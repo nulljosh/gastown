@@ -4,7 +4,7 @@
 
 Send a crew to work, build machines that run themselves, and raise the Steam Clock over Vancouver.
 
-Gastown is a small colony game. The colonists do only what the player tells them. Nobody auto-assigns a job, and nobody wanders off to work on their own. Machines run without anyone nearby, but every trip out to gather is an order. The rules are small on purpose: three resources, four buildings, one goal. SpriteKit and Swift 6, one codebase for iPhone, iPad and Mac. The same game runs in a browser at gastown.jaybulb.com/app.
+Gastown is a small colony game. The colonists do only what the player tells them. Nobody auto-assigns a job, and nobody wanders off to work on their own. Machines run without anyone nearby, but every trip out to gather is an order. The rules are small on purpose: three resources, five buildings, one goal. SpriteKit and Swift 6, one codebase for iPhone, iPad and Mac. The same game runs in a browser at gastown.jaybulb.com/app.
 
 ## The Loop
 

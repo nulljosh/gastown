@@ -272,6 +272,44 @@ def person(k=0, stride=0):
 
 # ---- buildings -----------------------------------------------------------------------------
 
+def thief(stride=0):
+    """Hunched in a ragged grey hoodie, sunken eyes, stubble. Reads as not one of yours at a glance."""
+    c = C(32, 32)
+    bob = 1 if stride else 0
+    for x, lift in ((11, stride < 0), (18, stride > 0)):
+        c.rect(x, 24, 3, 5 - lift, "hair"); c.rect(x, 28 - lift, 4, 2, "woodD")
+    c.rect(9, 17 - bob, 14, 8, "steelD"); c.rect(9, 17 - bob, 14, 1, "steel")
+    for x in (10, 14, 19):
+        c.rect(x, 24 - bob, 2, 2, "steelD")                                                    # torn hem
+    c.rect(12, 20 - bob, 3, 3, "woodD")                                                        # patch
+    c.rect(6, 17 - bob + max(stride, 0), 3, 6, "steelD"); c.rect(23, 17 - bob - min(stride, 0), 3, 6, "steelD")
+    c.rect(6, 23 - bob + max(stride, 0), 2, 2, "skinD"); c.rect(24, 23 - bob - min(stride, 0), 2, 2, "skinD")
+    h = 5 - bob
+    c.rect(8, h, 16, 14, "steelD"); c.rect(9, h - 1, 14, 1, "steelD"); c.rect(9, h, 12, 1, "steel")   # hood
+    c.rect(10, h + 3, 12, 10, "skinD")                                                         # face
+    c.rect(11, h + 5, 4, 3, "hair"); c.rect(17, h + 5, 4, 3, "hair"); c.px(13, h + 6, "white"); c.px(18, h + 6, "white")
+    c.rect(11, h + 11, 10, 2, "woodD"); c.rect(14, h + 10, 4, 1, "ink")                        # stubble, mouth
+    c.outline()
+    under = C(32, 32); under.shadow(16, 30, 9, 2, 110)
+    under.im.alpha_composite(c.im)
+    return under
+
+
+def dog():  # 32x32: a kennel with a shepherd sitting in the door
+    c = C(32, 32)
+    c.rect(5, 13, 22, 16, "wood"); c.rect(5, 13, 22, 1, "woodL")
+    for i in range(12):
+        c.rect(16 - i - 2, 2 + i, i + 2, 1, "clay"); c.rect(16, 2 + i, i + 2, 1, "clayD")
+    c.rect(10, 17, 12, 12, "ink")
+    c.rect(12, 19, 8, 7, "brass"); c.rect(11, 16, 3, 4, "brassD"); c.rect(18, 16, 3, 4, "brassD")   # head, ears
+    c.rect(14, 23, 4, 4, "brassL"); c.rect(15, 23, 2, 2, "ink")                                    # muzzle, nose
+    c.px(13, 21, "ink"); c.px(18, 21, "ink"); c.rect(13, 27, 6, 2, "red")                          # eyes, collar
+    c.outline()
+    under = C(32, 32); under.shadow(16, 30, 13, 2, 110)
+    under.im.alpha_composite(c.im)
+    return under
+
+
 def shelter():  # 64x64, 2x2 tiles: a cabin with the lights on
     c = C(64, 64)
     c.rect(12, 34, 40, 24, "wood"); c.rect(12, 34, 40, 1, "woodL"); c.rect(12, 35, 1, 23, "woodL")
@@ -441,7 +479,8 @@ SPRITES = {
     "tile_road": tile_road, "tile_sidewalk": tile_sidewalk, "tile_building": lambda: roof(2),
     "tile_billboard": tile_billboard, "tile_subway": tile_subway, "tile_sewer": tile_sewer, "tile_empty": tile_empty,
     "lamp": lamp, "light_pool": light_pool,
-    "shelter": shelter, "generator": generator, "drill": drill, "beacon": beacon,
+    "shelter": shelter, "generator": generator, "drill": drill, "beacon": beacon, "dog": dog,
+    "thief_idle": thief, "thief_walk1": lambda: thief(-1), "thief_walk2": lambda: thief(1),
     "res_food": res_food, "res_materials": res_materials, "res_power": res_power,
 }
 for _k in range(4):

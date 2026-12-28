@@ -69,6 +69,10 @@ export function stream({ state, canvas }) {
     }
 
     return {
+        alarm() {
+            pop.textContent = 'THIEF!'; popAt = shot; shakeAt = shot;
+            ['MY BRICKS', 'who is that', 'get him boss', 'W dog', 'not the bricks'].forEach((reply, i) => queue.push({ at: shot + 6 + i * 9, reply }));
+        },
         say(id, text, frames) {
             line = { id, at: shot, frames, bunches: bunches(text) };
             cap.style.bottom = id.startsWith('pick') ? '18px' : '';   // under the pick screen, not over it

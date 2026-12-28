@@ -6,6 +6,7 @@ import { Pathfinder } from './pathfinder.js';
 import { recruitTick, timeTick, machineTick, resourceTick, jobTick, placeBuilding, demolishBuilding,
     wallpaperCameraTick, setDifficulty, demoTick, snapSpot, canAfford, raiseClock, tapTarget, crewFor, orderGather, orderMove } from './systems.js';
 import { Camera } from './camera.js';
+import { thiefTick, chaseThief, spawnThief } from './thieves.js';
 import { renderWorld, renderMinimap } from './renderer.js';
 import { setupInput } from './input.js';
 import { updateHUD, checkTutorialAdvance } from './hud.js';
@@ -14,6 +15,7 @@ import { tickParticles, spawnBuildDust, spawnAtTile } from './particles.js';
 import { initTheme } from './theme.js';
 import { initSound, play, night, prefs, unlock } from './sound.js';
 
+const TAP = window.matchMedia?.('(pointer: coarse)').matches ? 'TAP' : 'CLICK';
 let selectedDifficulty = 'medium';
 let state = null;
 let grid = null;
@@ -254,6 +256,17 @@ function stageColony(q) {
     state.colonists.slice(0, 3).forEach(c => ore[0] && orderGather(c, ore[0], pathfinder));
     for (let i = 0; i < 40; i++) { state.currentTick++; machineTick(state); jobTick(state); resourceTick(state); }
     state.currentHour = q.has('night') ? 22 : 12; state.isNight = q.has('night');
+    if (q.has('thief')) {   // one on their way, one already running off with it
+        put('dog', 6, -3);
+        for (const [dc, dr, loot] of [[1, 6, null], [2, 9, { type: 'materials', amount: 10 }]]) {
+            const col = home.col + dc, row = home.row + dr, here = { col, row };
+            const step = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => ({ col: col + x, row: row + y }))
+                .find(p => pathfinder.walkable[p.row * GRID_SIZE + p.col]);
+            const path = Array.from({ length: 120 }, (_, i) => (i % 2 ? here : step));   // pacing, so a picture catches them
+            state.thieves.push({ id: `staged${dr}`, col, row, home: here, path, loot });
+        }
+        updateHUD(state, hudCallbacks);
+    }
     if (q.has('pick')) { state.selectedColonistId = state.colonists[3].id; state.selectedColonistIds = new Set([state.colonists[3].id]); }
     if (q.has('build')) pickBuilding('drill');
     if (q.has('remove')) state.selectedBuildingId = state.buildings[0].id;
@@ -264,14 +277,26 @@ const hudCallbacks = {
     onHudUpdate: () => updateHUD(state, hudCallbacks),
     onPickBuilding: type => pickBuilding(type),
     onRemoveSelected: () => removeSelected(),
+    onFindThief: () => {
+        const t = state.thieves[0];
+        if (t) { camera.x = t.col * TILE_SIZE + 16; camera.y = t.row * TILE_SIZE + 16; }
+    },
     onFindFree: () => {
-        const c = state.colonists.find(k => k.job === 'idle' && k.pathIndex >= k.pathCols.length);
+        const c = state.colonists.find(k => k.job === 'idle' && !k.chase && k.pathIndex >= k.pathCols.length);
         if (c) { camera.x = c.col * TILE_SIZE + 16; camera.y = c.row * TILE_SIZE + 16; }
     },
     onNewGame: () => { setDifficulty(selectedDifficulty); startGame(null); },
     onSaveSlot: (slot) => performSave(slot),
     onTakePick: id => takeUpgrade(id),
 };
+
+function tellThief({ kind, loot }) {
+    const haul = loot ? `${loot.amount} ${loot.type.toUpperCase()}` : '';
+    if (kind === 'spawn') { say(`A THIEF! ${TAP} THEM`); play('deny'); }
+    if (kind === 'steal') { say(`THIEF TOOK ${haul}. CATCH THEM`); play('remove'); }
+    if (kind === 'bust') { say(loot ? `GOT ${haul} BACK` : 'THIEF CHASED OFF'); play('order'); }
+    if (kind === 'gone') say(`THIEF GOT AWAY WITH ${haul}`);
+}
 
 // One step of the rules, in the order both platforms use.
 function simTick() {
@@ -284,6 +309,7 @@ function simTick() {
         if (state.resources.food > food) play('food', .5);
         night(state.isNight);
     }
+    if (!state.demoMode) for (const n of thiefTick(state, pathfinder)) tellThief(n);
     const joined = recruitTick(state);
     if (joined) { say(`${joined.name.toUpperCase()} JOINED THE CREW`); if (!state.demoMode) play('join'); }
     demoTick(state, grid, pathfinder);
@@ -392,8 +418,17 @@ function pickedIds() {
 function clearPicked() { state.selectedColonistId = null; state.selectedColonistIds = new Set(); }
 
 function selectEntity(wx, wy) {
-    const { crew: hit, pile: node, building, col, row } = tapTarget(state, wx, wy);
+    const { thief, crew: hit, pile: node, building, col, row } = tapTarget(state, wx, wy);
     const picked = pickedIds();
+
+    if (thief) {
+        const who = chaseThief(state, thief, picked);
+        if (who.length) { say(who.length === 1 ? `${who[0].name.toUpperCase()} IS AFTER THEM` : `${who.length} AFTER THEM`); play('order'); }
+        clearPicked();
+        state.selectedBuildingId = null;
+        updateHUD(state, hudCallbacks);
+        return;
+    }
 
     if (hit) {
         const again = picked.length === 1 && picked[0] === hit.id;

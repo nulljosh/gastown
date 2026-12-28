@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.0 (2026-12-28)
+
+Someone wants your stuff.
+
+- **Thieves.** From day two they walk up to a building, grab a share of your biggest supply and run. Tap one to send the nearest free hand after them. Anyone of yours standing next to a thief scares them off too.
+- **Guard Dog.** A new building, 20 materials. It chases off thieves within five tiles, and shows its reach when you pick it.
+- **Pinch zoom** on iPhone, iPad and the web was backwards. Fingers apart now zooms in, and dragging keeps the street under your finger at any zoom.
+- **The help line** on the web no longer slides from side to side.
+
 ## 2.2.0 (2026-12-27)
 
 A lot easier to play, with real choices to make.

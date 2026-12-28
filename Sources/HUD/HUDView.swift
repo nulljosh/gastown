@@ -78,6 +78,7 @@ struct HUDView: View {
                     topBar(compact: compact)
                     goalBar
                     if let hint { hintLine(hint.text, coach: hint.coach) }
+                    if let thief = gameState.thieves.first { thiefAlert(thief) }
                     Spacer(minLength: 0)
                     if let toast = gameState.toast { toastLine(toast) }
                     if let b = gameState.buildings.first(where: { $0.id == gameState.selectedBuildingId }) { buildingLine(b) }
@@ -155,8 +156,25 @@ struct HUDView: View {
         .panel()
     }
 
+    /// Under the hint and off to the right: the top bar is full on a phone, and nothing above moves when it shows.
+    private func thiefAlert(_ thief: ThiefModel) -> some View {
+        HStack {
+            Spacer(minLength: 0)
+            Button { gameState.cameraJump = (thief.col, thief.row) } label: {
+                Text(gameState.thieves.count == 1 ? "1 THIEF" : "\(gameState.thieves.count) THIEVES")
+                    .font(.gastown(size: 13, weight: .bold))
+                    .foregroundStyle(HUD.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .panel(HUD.red)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("thief")
+        }
+    }
+
     private var freeHands: [ColonistModel] {
-        gameState.colonists.filter { $0.job == .idle && !$0.hasPath }
+        gameState.colonists.filter { $0.job == .idle && $0.chase == nil && !$0.hasPath }
     }
 
     private var goalBar: some View {

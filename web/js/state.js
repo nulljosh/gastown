@@ -12,6 +12,7 @@ export const BuildingType = {
     generator: { name: 'Generator', cost: { materials: 15 },                desc: 'Makes power',          size: [2,2] },
     drill:     { name: 'Drill',     cost: { materials: 12, power: 2 },      desc: 'Mines a pile for you, burns power', size: [1,1] },
     beacon:    { name: 'Steam Clock',    cost: { materials: 400 },                  desc: 'Three stages. Raise it to win',   size: [2,2] },
+    dog:       { name: 'Guard Dog', cost: { materials: 20 },                desc: 'Chases off thieves nearby',   size: [1,1] },
 };
 export const BuildingTypes = Object.keys(BuildingType);
 
@@ -32,7 +33,7 @@ export const clockStage = state => { const b = clock(state); return b ? b.stage 
 export function costOf(type, state) {
     if (type === 'beacon') return CLOCK_STAGES[clockStage(state)] || null;
     const cost = BuildingType[type].cost;
-    if (!has(state, 'cheap') || type === 'shelter') return cost;
+    if (!has(state, 'cheap') || (type !== 'generator' && type !== 'drill')) return cost;
     return Object.fromEntries(Object.entries(cost).map(([res, amt]) => [res, Math.ceil(amt / 2)]));
 }
 // The three on offer, or null when nothing is owed.
@@ -62,7 +63,7 @@ export function randomColonistName(existing) {
 }
 
 export function createColonist(name, col, row) {
-    return { id: uuid(), name, col, row, job: 'idle', pathCols: [], pathRows: [], pathIndex: 0 };
+    return { id: uuid(), name, col, row, job: 'idle', pathCols: [], pathRows: [], pathIndex: 0, chase: null, back: null };
 }
 
 export function createBuilding(type, col, row) {
@@ -80,6 +81,7 @@ export function createGameState() {
         buildings: [],
         perks: [],
         resourceNodes: [],
+        thieves: [],   // not saved: whoever was about is gone on load
         selectedColonistId: null,
         selectedColonistIds: new Set(),
         selectedBuildingId: null,

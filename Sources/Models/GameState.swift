@@ -18,6 +18,7 @@ final class GameState {
     /// What the win card says under the day: a new best, or the one to beat.
     var bestLine = ""
     var resourceNodes: [ResourceModel] = []
+    var thieves: [ThiefModel] = []
     var selectedColonistId: UUID?
     var isPaused: Bool = false
     var currentTick: Int = 0
@@ -101,7 +102,7 @@ final class GameState {
     /// What the next one costs right now; nil once the clock is finished.
     func cost(of type: BuildingType) -> [ResourceType: Int]? {
         if type == .beacon { return clockStage < Perk.clockStages.count ? Perk.clockStages[clockStage] : nil }
-        guard perks.contains(.cheap), type != .shelter else { return type.cost }
+        guard perks.contains(.cheap), type == .generator || type == .drill else { return type.cost }
         return type.cost.mapValues { ($0 + 1) / 2 }
     }
 

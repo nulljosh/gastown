@@ -61,7 +61,7 @@ final class PaywallTests: XCTestCase {
 
     /// The game itself, for the pictures: a staged colony, then a build card picked, then a building picked.
     func testColonyScreens() {
-        launch(["-colony"])
+        launch(["-colony", "-thief"])
         waitFor("STEAM CLOCK")
         sleep(3)
         picture("game")

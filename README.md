@@ -1,10 +1,10 @@
 <img src="icon.svg" width="80" height="80" alt="Gastown icon">
 
-![version](https://img.shields.io/badge/version-v2.2.0-blue) [![tests](https://github.com/nulljosh/gastown/actions/workflows/test.yml/badge.svg)](https://github.com/nulljosh/gastown/actions/workflows/test.yml) ![license](https://img.shields.io/badge/license-Apache%202.0-green)
+![version](https://img.shields.io/badge/version-v2.3.0-blue) [![tests](https://github.com/nulljosh/gastown/actions/workflows/test.yml/badge.svg)](https://github.com/nulljosh/gastown/actions/workflows/test.yml) ![license](https://img.shields.io/badge/license-Apache%202.0-green)
 
 Raise the Steam Clock.
 
-Gastown is a small colony game set in rainy Vancouver. Tap a pile of bricks and your crew goes to work. Build a drill beside it and the drill takes over. Four buildings, three supplies and one goal: raise the Gastown Steam Clock. People only do what you ask. Machines run by themselves.
+Gastown is a small colony game set in rainy Vancouver. Tap a pile of bricks and your crew goes to work. Build a drill beside it and the drill takes over. Five buildings, three supplies and one goal: raise the Gastown Steam Clock. People only do what you ask. Machines run by themselves.
 
 <a href="https://apps.apple.com/app/id6782618198"><img src="landing/app-store.svg" alt="Download on the App Store" height="40"></a>
 
@@ -19,7 +19,8 @@ Tap a supply pile to send your crew. Tap a build card, then the street. That is 
 ## Features
 
 - **One tap sends the crew.** Everyone who is free walks to the pile you tapped and works it until you say otherwise. Tap one person first to send only them.
-- **Four buildings.** Shelters add four beds. Generators make power. A drill beside a pile mines it and burns power. The Steam Clock is the win.
+- **Five buildings.** Shelters add four beds. Generators make power. A drill beside a pile mines it and burns power. A guard dog chases off thieves. The Steam Clock is the win.
+- **Thieves.** From day two they grab your supplies and run. Tap one to send someone after them.
 - **Three supplies.** Food, bricks and power.
 - **The crew grows.** A free bed and 10 food bring one more person each day, up to 20.
 - **Win.** Raise the Steam Clock in three stages: 8,000 bricks and 1,000 power in all. The first two stages each let you keep one of three upgrades.

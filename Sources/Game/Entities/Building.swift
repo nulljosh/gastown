@@ -65,6 +65,13 @@ final class BuildingNode: SKSpriteNode {
             frame.lineWidth = 2
             frame.fillColor = .clear
             frame.zPosition = -0.5
+            if buildingType == .dog {   // how far it sees
+                let reach = CGFloat(ThiefSystem.dogReach), side = (2 * reach + 1) * TileMap.tileSize
+                let range = SKShapeNode(rect: CGRect(x: -reach * TileMap.tileSize, y: -reach * TileMap.tileSize, width: side, height: side))
+                range.strokeColor = frame.strokeColor.withAlphaComponent(0.7)
+                range.lineWidth = 2
+                frame.addChild(range)
+            }
             addChild(frame)
         } else if !picked {
             childNode(withName: name)?.removeFromParent()

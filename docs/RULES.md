@@ -7,6 +7,7 @@ You run a small crew in Vancouver. Gather supplies, build machines that do the g
 1. Tap a supply pile. Your crew walks over and works it.
 2. Tap a build card at the bottom, then tap the street to put the building down.
 3. Fill the clock bar at the top and raise the Steam Clock, three stages in all.
+4. Tap any thief that shows up.
 
 ## Supplies
 
@@ -41,9 +42,22 @@ Once a day a new person joins if there is a spare bed and 10 food. You start wit
 | Drill | 12 materials, 2 power | Put it beside a pile. It mines that pile for you and burns power. One drill per pile |
 | Steam Clock | See below | Three stages. Raise all three to win |
 
+| Guard Dog | 20 materials | Chases off thieves within 5 tiles |
+
 A card is dim when you cannot afford it yet. Tap it anyway and it tells you what is missing. You do not have to hit the exact tile: the building lands on the nearest spot that fits, and a drill snaps to the nearest pile.
 
 To remove a building, tap it and press REMOVE. The Steam Clock stays.
+
+## Thieves
+
+From day 2 they come for your buildings. One walks up, grabs a share of your biggest supply (at least 10, never more than 100) and runs for it.
+
+- **Tap a thief** and the nearest free hand goes after them, then returns to the pile they were working.
+- Anyone of yours who is right next to a thief sends them off without being told.
+- A Guard Dog does the same for everything within 5 tiles.
+- Catch one on the way out and you get the goods back. If they get away, it is gone.
+
+The more you build, the more often they come, and each clock stage lets one more be about at a time. They never hurt anyone and never break anything.
 
 ## The Steam Clock
 
@@ -86,7 +100,7 @@ The win screen shows how many days you took and your best.
 | Look around | Drag | WASD or arrow keys, or right-drag |
 | Zoom | Pinch | Scroll |
 | Pause | The pause button | Space |
-| Build | Tap a card | Click a card, or keys 1 to 4 |
+| Build | Tap a card | Click a card, or keys 1 to 5 |
 | Remove a building | Tap it, then REMOVE | Click it, then X |
 | Cancel | Tap the card again | Esc |
 
@@ -94,4 +108,4 @@ The game saves on its own. Pause to save to a slot by hand, change settings or g
 
 ## Things that are not in the game
 
-No hunger, health, fighting or money. Nothing attacks you and nobody can die. The only clock is the one you are building.
+No hunger, health, fighting or money. Thieves take supplies, but nobody can get hurt or die. The only clock is the one you are building.

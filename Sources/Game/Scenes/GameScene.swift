@@ -10,6 +10,7 @@ final class GameScene: SKScene {
     private var resourceSystem = ResourceSystem()
     var buildSystem = BuildSystem()
     var jobSystem = JobSystem()
+    var thiefSystem = ThiefSystem()
     var pathfinder: Pathfinder!
     private var inputHandler = InputHandler()
     var cameraController = CameraController()
@@ -17,6 +18,7 @@ final class GameScene: SKScene {
     private var colonistNodes: [UUID: ColonistNode] = [:]
     private var buildingNodes: [UUID: BuildingNode] = [:]
     private var resourceNodes: [UUID: ResourceNode] = [:]
+    private var thiefNodes: [UUID: ThiefNode] = [:]
 
     private var lastUpdateTime: TimeInterval = 0
     var backdrop = MenuBackdropClock()
@@ -217,6 +219,9 @@ final class GameScene: SKScene {
             jobSystem.tick(gameState: gameState)
             let had = (gameState.resources[.materials] ?? 0, gameState.resources[.food] ?? 0)
             resourceSystem.tick(gameState: gameState, tileMap: tileMap)
+            if !gameState.isMenuBackdrop {
+                for news in thiefSystem.tick(gameState, jobs: jobSystem, pathfinder: pathfinder) { tell(news) }
+            }
             let joined = colonySystem.recruitTick(gameState: gameState)
             if !gameState.isMenuBackdrop {   // the crew's own work makes a noise, the machines run quietly
                 if (gameState.resources[.materials] ?? 0) > had.0 { AudioManager.shared.play(.brick, volume: 0.5) }
@@ -271,6 +276,7 @@ final class GameScene: SKScene {
             }
             node.update(model: model, picked: picked.contains(model.id), showFree: !gameState.isMenuBackdrop)
         }
+        moveThieves()
         for (id, node) in buildingNodes { node.setPicked(id == gameState.selectedBuildingId) }
 
         #if os(macOS)
@@ -410,6 +416,18 @@ final class GameScene: SKScene {
         let gs = gameState
         let picked = gs.pickedIds
         let t = tileMap.tilePosition(worldX: location.x, worldY: location.y)
+        // A thief wins the tap: they are the thing in a hurry.
+        if let thief = gs.thieves.first(where: { thiefNodes[$0.id]?.frame.insetBy(dx: -10, dy: -10).contains(location) == true }) {
+            let who = thiefSystem.chase(gs, thief: thief, picked: picked)
+            if let first = who.first {
+                let name = gs.colonists.first { $0.id == first }?.name.uppercased() ?? ""
+                gs.say(who.count == 1 ? "\(name) IS AFTER THEM" : "\(who.count) AFTER THEM")
+                AudioManager.shared.play(.order)
+            }
+            gs.clearPicked()
+            gs.selectedBuildingId = nil
+            return
+        }
         // People huddle around a square, so the closest one wins, and a pile keeps its own middle.
         func far(_ p: CGPoint) -> CGFloat { hypot(location.x - p.x, location.y - p.y) }
         let onPile = gs.resourceNodes.contains { $0.col == t.col && $0.row == t.row }
@@ -460,6 +478,41 @@ final class GameScene: SKScene {
         if moved.isEmpty { gs.say("NO WAY THERE") } else { ping(at: tileMap.worldPosition(col: t.col, row: t.row)) }
         AudioManager.shared.play(moved.isEmpty ? .deny : .order)
         gs.clearPicked()
+    }
+
+    private func moveThieves() {
+        for (id, node) in thiefNodes where !gameState.thieves.contains(where: { $0.id == id }) {
+            thiefNodes[id] = nil
+            node.run(.sequence([.fadeOut(withDuration: 0.3), .removeFromParent()]))
+        }
+        for model in gameState.thieves {
+            let target = tileMap.worldPosition(col: model.col, row: model.row)
+            let node = thiefNodes[model.id] ?? {
+                let n = ThiefNode()
+                n.position = target
+                addChild(n)
+                thiefNodes[model.id] = n
+                return n
+            }()
+            if !gameState.isPaused { node.update(model: model, target: target) }
+        }
+    }
+
+    private func tell(_ news: ThiefSystem.News) {
+        func haul(_ l: ThiefModel.Loot) -> String { "\(l.amount) \(l.type.rawValue.uppercased())" }
+        switch news {
+        case .spawn:
+            gameState.say("A THIEF! \(HUD.tap) THEM")
+            AudioManager.shared.play(.deny)
+        case .steal(let loot):
+            gameState.say("THIEF TOOK \(haul(loot)). CATCH THEM")
+            AudioManager.shared.play(.remove)
+        case .bust(let loot):
+            gameState.say(loot.map { "GOT \(haul($0)) BACK" } ?? "THIEF CHASED OFF")
+            AudioManager.shared.play(.order)
+        case .gone(let loot):
+            gameState.say("THIEF GOT AWAY WITH \(haul(loot))")
+        }
     }
 
     /// Where an order landed: a square that opens out and fades.

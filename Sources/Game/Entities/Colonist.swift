@@ -65,7 +65,7 @@ final class ColonistNode: SKSpriteNode {
     /// Picked, free or working: the three things you need to see at a glance.
     func update(model: ColonistModel, picked: Bool, showFree: Bool) {
         ring.isHidden = !picked
-        mark.isHidden = !(showFree && model.job == .idle && !model.hasPath)
+        mark.isHidden = !(showFree && model.job == .idle && model.chase == nil && !model.hasPath)
         let working = model.job == .gather && !model.hasPath && !isMoving
         if working, action(forKey: "work") == nil {
             run(.repeatForever(.sequence([.moveBy(x: 0, y: 2, duration: 0.16), .moveBy(x: 0, y: -2, duration: 0.16)])), withKey: "work")

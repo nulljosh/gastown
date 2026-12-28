@@ -37,6 +37,8 @@ function build(state, callbacks) {
     ui.pause = el('button', 'chip pause', 'II');
     ui.pause.setAttribute('aria-label', 'Pause');
     ui.pause.onclick = () => { state.isPaused = true; callbacks.onHudUpdate(); };
+    ui.thief = el('button', 'chip thief');
+    ui.thief.onclick = () => callbacks.onFindThief();
     top.append(crew, ui.free, el('span', 'grow'), ui.day, ui.pause);
 
     const goal = el('div', 'goal');
@@ -65,7 +67,7 @@ function build(state, callbacks) {
     const map = el('div'); map.id = 'minimap-container';
     map.append(minimap);
     ui.toast = el('div', 'toast');
-    hud.append(top, goal, ui.hint, ui.sel, map, ui.toast, tray);
+    hud.append(top, goal, ui.hint, ui.thief, ui.sel, map, ui.toast, tray);
     builtFor = state;
 }
 
@@ -82,9 +84,11 @@ export function updateHUD(state, callbacks) {
 
     for (const t of ResourceTypes) ui.res[t].textContent = short(state.resources[t] || 0);
     ui.crew.textContent = `${state.colonists.length}/${bedCount(state)}`;
-    const free = state.colonists.filter(c => c.job === 'idle' && c.pathIndex >= c.pathCols.length).length;
+    const free = state.colonists.filter(c => c.job === 'idle' && !c.chase && c.pathIndex >= c.pathCols.length).length;
     ui.free.textContent = `${free} FREE`;
     ui.free.hidden = !free;
+    ui.thief.textContent = state.thieves.length === 1 ? '1 THIEF' : `${state.thieves.length} THIEVES`;
+    ui.thief.hidden = !state.thieves.length;
     ui.day.textContent = `DAY ${Math.floor(state.currentTick / 240) + 1}`;
     ui.day.classList.toggle('night', !!state.isNight);
 

@@ -1,6 +1,6 @@
 # gastown
 
-Gastown. 2.2.0 (2026-12-27): one tap sends the crew, build cards, new art. macOS + iOS colony game set in Vancouver, fully player-controlled (no autoplay). 2.0 is the simplification: a swarm you command, machines that run themselves, one goal (raise the Gastown Steam Clock, internal id `beacon`). Live at `https://gastown.jaybulb.com`, web app at `/app`. License Apache 2.0.
+Gastown. 2.3.0 (2026-12-28): thieves and the guard dog; one tap sends the crew. macOS + iOS colony game set in Vancouver, fully player-controlled (no autoplay). 2.0 is the simplification: a swarm you command, machines that run themselves, one goal (raise the Gastown Steam Clock, internal id `beacon`). Live at `https://gastown.jaybulb.com`, web app at `/app`. License Apache 2.0.
 
 ## The loop
 
@@ -11,7 +11,7 @@ Live /loop on gastown: fix the game, QA until it works. See `docs/LOOP-HANDOFF.m
 - SpriteKit for all rendering, no UIKit/AppKit views in game scene
 - Colonists act only on orders. Never reintroduce auto-assignment (removed 2026-07-02 and 2026-08-02). Automation belongs to buildings (drills, generators), never to colonists.
 - Rules that exist twice (Beacon cost and win, gather/drill/generator rates, beds, recruits) must match between `Sources/` and `web/js/`. Change both or neither. `node web/sim.mjs` and `scripts/playthrough.sh` must both keep winning.
-- 2.0 cut: no needs, stats, traits, XP, weapons, raids, quests, oxygen or cash. Saves moved to `nyc2_save_` (web) and `save2_N.json` (native); 1.x saves are ignored.
+- 2.0 cut: no needs, stats, traits, XP, weapons, quests, oxygen or cash. Thieves (2026-12-28) are the only enemy: they steal, never hurt or break (`ThiefSystem.swift` and `web/js/thieves.js`, same rules). Saves moved to `nyc2_save_` (web) and `save2_N.json` (native); 1.x saves are ignored.
 - The Gastown Sans typeface is built by `scripts/gen_font.py`. Don't hand-edit the .ttf files.
 - No emojis. No em dashes in docs.
 
@@ -50,7 +50,7 @@ xcodegen generate && open Gastown.xcodeproj
 - Sources/Game/Systems/Pathfinder.swift: Bitmap plus breadth-first search
 - scripts/playthrough/DemoBot.swift: the bot for the headless playthrough. Outside Sources/ on purpose, the app never plays itself
 - Sources/Game/Systems/BuildSystem.swift: Building placement and demolition
-- Sources/Models/BuildingModel.swift: the four buildings and the Beacon cost (matches `web/js/state.js`)
+- Sources/Models/BuildingModel.swift: the five buildings and the Beacon cost (matches `web/js/state.js`)
 - Sources/Models/GameState.swift: Central state
 - Sources/Models/SaveManager.swift: JSON save/load (3 slots, autosave every 60 ticks)
 - scripts/playthrough.sh: headless win check. `scripts/gen_font.py`: Gastown Sans

@@ -65,7 +65,7 @@ Buildings (`BuildingModel.swift`): Shelter 10 materials, Generator 15 materials,
 | `Sources/Game/Entities/` | Sprite nodes for `Building`, `Colonist` and `Resource` |
 | `Sources/Models/` | `BuildingModel` (shelter, generator, drill, Steam Clock), `ColonistModel` (idle or gather, path), `ResourceModel` (food, materials, power, respawn), `SaveManager` |
 | `Sources/HUD/HUDView.swift`, `ResourceBar.swift` | Top-level layout and the three resource pills |
-| `Sources/HUD/BuildMenu.swift`, `ColonistPanel.swift` | The four buildings with costs, and the selected colonist's job buttons |
+| `Sources/HUD/BuildMenu.swift`, `ColonistPanel.swift` | The five buildings with costs, and the selected colonist's job buttons |
 | `Sources/HUD/SettingsView.swift` | Audio, theme, pause, saves, controls list |
 | `Sources/HUD/Theme.swift`, `View+Glass.swift`, `MiniMap.swift` | Palette and constants, Liquid Glass on iOS 26 with a material fallback, a minimap stub |
 | `Sources/Audio/AudioManager.swift` | Sound effects through AVAudioEngine, toggled in Settings |

@@ -5,6 +5,7 @@ import { TILE_SIZE } from './world.js';
 import { BuildingType, pendingPick, clockStage } from './state.js';
 import { canAfford, bedCount, clockProgress } from './systems.js';
 import { onPlay } from './sound.js';
+import { spawnThief } from './thieves.js';
 import { stream } from './film-stream.js';
 
 const T = TILE_SIZE, REAL = 1 / 6;
@@ -52,6 +53,10 @@ export async function makeFilm(api, which) {
 
     // The player's three moves.
     const tap = (col, row) => { finger(...screenOf(col, row)); api.tap(col, row); };
+    const tapThief = t => {
+        const x = t._renderX ?? (t.col + 0.5) * T, y = (t._renderY ?? (t.row + 0.5) * T) - 6;
+        finger(...screenAt(x, y)); api.tapAt(x, y);
+    };
     const card = type => {
         const r = document.querySelector(`#hud .card[data-type="${type}"]`).getBoundingClientRect();
         finger(r.left + r.width / 2, r.top + r.height / 2);
@@ -109,6 +114,8 @@ export async function makeFilm(api, which) {
     }
     function think() {
         const R = state.resources;
+        const robber = state.thieves.find(t => !state.colonists.some(c => c.chase === t.id));
+        if (robber) tapThief(robber);
         // Stages 1 and 2 go up as they can be paid for; the last one is the finale. The trailer times its own.
         if (which === 'letsplay' && clockStage(state) < 2 && canAfford('beacon', state)) return build('beacon', [home.col, home.row + 3]);
         if (state.colonists.length >= bedCount(state) && R.materials >= 10) build('shelter', street());
@@ -129,6 +136,21 @@ export async function makeFilm(api, which) {
             yield* run(1, speed);
         }
         fast = false;
+    }
+
+    // Someone comes for the goods, on camera: look at them, tap them, watch them get caught.
+    function* robbery(line) {
+        const t = state.thieves[0] || spawnThief(state, api.pathfinder);
+        if (!t) return;
+        const back = { ...look };
+        fast = false; live?.alarm();
+        if (line) cap(line);
+        cut(t.col, t.row, 0.5);
+        for (let i = 0; i < 36; i++) { pan(t.col, t.row); yield* run(1); }
+        tapThief(t);
+        for (let i = 0; i < 100 && state.thieves.includes(t); i++) { pan(t.col, t.row); yield* run(1); }
+        yield* run(20);
+        Object.assign(look, back); camera.x = look.x; camera.y = look.y; camera.zoom = look.zoom;
     }
 
     // The pick screen, on camera: say which one, hold on it, tap it.
@@ -192,6 +214,7 @@ export async function makeFilm(api, which) {
         place(home.col - 3, home.row + 3); spot = 1; yield* run(14); cut(home.col - 3, home.row + 3, 0.38); yield* over(); yield* run(36);
         yield* say('grow');
         for (const b of state.buildings.slice(-3)) { closeOn(b); yield* run(22); }
+        yield* over(); yield* robbery();
         cut(home.col, home.row, 0.7); pan(home.col, home.row, 1.15);
         yield* play(() => state.colonists.length >= 8, 4, 500);
         yield* over();
@@ -228,6 +251,7 @@ export async function makeFilm(api, which) {
         yield* play(() => canAfford('beacon', state), 8, 200);
         build('beacon', [home.col, home.row + 3]); yield* run(30, 0);
         cap('EACH ONE, KEEP AN UPGRADE.'); yield* take('cheap', 44);
+        yield* robbery('THEY WILL ROB YOU.\nTAP THEM.');
         cap('NO TIMER. NOBODY GETS HURT.'); cut(bricks.col - 2, bricks.row + 2, 0.8);
         yield* play(() => false, 8, 80);
         cap(''); yield* play(() => canAfford('beacon', state), 40, 400);

@@ -3,12 +3,13 @@
 import { TILE_SIZE, TileColors, GRID_SIZE } from './world.js';
 import { BuildingType } from './state.js';
 import { touchesGenerator } from './systems.js';
+import { DOG_REACH } from './thieves.js';
 import { renderParticles } from './particles.js';
 
 // Sprites come from scripts/gen_sprites.py: the same pixel art the native app ships, at 2x.
 // Nothing draws until its image has loaded.
 const TILE_SPRITE = ['tile_road', 'tile_sidewalk', 'tile_building', 'tile_billboard', 'tile_subway', 'tile_sewer', 'tile_empty'];
-const NAMES = [...TILE_SPRITE, 'lamp', 'light_pool', 'shelter', 'generator', 'drill', 'beacon', 'res_food', 'res_materials', 'res_power'];
+const NAMES = [...TILE_SPRITE, 'lamp', 'light_pool', 'shelter', 'generator', 'drill', 'beacon', 'dog', 'thief_idle', 'thief_walk1', 'thief_walk2', 'res_food', 'res_materials', 'res_power'];
 for (let k = 0; k < 4; k++) NAMES.push(`tile_roof_${k}`, `tile_roof_${k}_d`, `tile_wall_${k}`, `tile_wall_${k}_b`, `colonist_${k}_idle`, `colonist_${k}_walk1`, `colonist_${k}_walk2`);
 const sprites = {};
 for (const n of NAMES) {
@@ -40,6 +41,13 @@ function blockSprite(grid, c, r, built) {
 }
 export const hasLamp = (grid, c, r) => grid[r][c] === 1 && hash(c, r) % 13 === 0;
 export const crewLook = c => (c._look ??= (parseInt(c.id, 10) || 0) % 4);   // ids count up, so people who arrive together differ
+
+function dogRange(ctx, col, row) {
+    const T = TILE_SIZE, side = (2 * DOG_REACH + 1) * T;
+    ctx.save(); ctx.setLineDash([8, 6]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255, 222, 90, 0.8)';
+    ctx.strokeRect((col - DOG_REACH) * T, (row - DOG_REACH) * T, side, side);
+    ctx.restore();
+}
 
 // Render tick for walk animation
 let renderTick = 0;
@@ -109,6 +117,7 @@ export function renderWorld(ctx, canvas, camera, grid, state) {
         if (b.id === state.selectedBuildingId) {
             ctx.strokeStyle = '#ffde5a'; ctx.lineWidth = 2;
             ctx.strokeRect(b.col * T + 1, b.row * T + 1, w * T - 2, h * T - 2);
+            if (b.type === 'dog') dogRange(ctx, b.col, b.row);
         }
         // the Steam Clock shows only as much of itself as has been raised
         const up = b.type === 'beacon' ? (b.stage ?? 3) / 3 : 1, cut = bim.naturalHeight * (1 - up);
@@ -143,12 +152,27 @@ export function renderWorld(ctx, canvas, camera, grid, state) {
         if (cim) ctx.drawImage(cim, x - 20, y - 26 - hop, 40, 40);
 
         // A free hand asks for work: a small yellow mark over the head.
-        if (c.job === 'idle' && !moving && !state.demoMode) {
+        if (c.job === 'idle' && !c.chase && !moving && !state.demoMode) {
             const by = y - 38 - (Math.floor(renderTick / 20) % 2);
             ctx.fillStyle = '#0a0c1c'; ctx.fillRect(x - 5, by - 1, 10, 12);
             ctx.fillStyle = '#ffde5a'; ctx.fillRect(x - 4, by, 8, 10);
             ctx.fillStyle = '#0a0c1c'; ctx.fillRect(x - 1, by + 2, 2, 4); ctx.fillRect(x - 1, by + 7, 2, 2);
         }
+    }
+
+    // Thieves, with what they grabbed held over their heads
+    for (const t of state.thieves) {
+        const tx = t.col * T + T / 2, ty = t.row * T + T / 2;
+        if (t._renderX === undefined) { t._renderX = tx; t._renderY = ty; }
+        const far = Math.hypot(tx - t._renderX, ty - t._renderY);
+        t._renderX += (tx - t._renderX) * 0.15;
+        t._renderY += (ty - t._renderY) * 0.15;
+        const x = Math.round(t._renderX), y = Math.round(t._renderY);
+        const tim = sprite(far > 2 ? `thief_${Math.floor(renderTick / 7) % 2 ? 'walk1' : 'walk2'}` : 'thief_idle');
+        if (tim) ctx.drawImage(tim, x - 20, y - 26, 40, 40);
+        const bag = t.loot && sprite('res_' + t.loot.type);
+        if (bag) ctx.drawImage(bag, x - 10, y - 44, 20, 20);
+        else { ctx.fillStyle = '#0a0c1c'; ctx.fillRect(x - 5, y - 39, 10, 12); ctx.fillStyle = '#e84048'; ctx.fillRect(x - 4, y - 38, 8, 10); }
     }
 
     // Over the crew's heads: which drills a generator is boosting
@@ -176,6 +200,7 @@ export function renderWorld(ctx, canvas, camera, grid, state) {
         const [w, h] = bt.size;
         ctx.fillStyle = g.ok ? 'rgba(90, 220, 140, 0.28)' : 'rgba(232, 64, 72, 0.3)';
         ctx.fillRect(g.col * T, g.row * T, w * T, h * T);
+        if (state.selectedBuildingType === 'dog' && g.ok) dogRange(ctx, g.col, g.row);
         if (gim && g.ok) {
             const dw = w * T, dh = dw * gim.naturalHeight / gim.naturalWidth;
             ctx.globalAlpha = 0.7; ctx.drawImage(gim, g.col * T, (g.row + h) * T - dh, dw, dh); ctx.globalAlpha = 1;
@@ -260,6 +285,9 @@ export function renderMinimap(ctx, canvas, grid, state, camera) {
 
     ctx.fillStyle = '#ffde5a';
     for (const b of state.buildings) ctx.fillRect(b.col * TILE_SIZE * scale - 1, b.row * TILE_SIZE * scale - 1, 4, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#e84048';
+    for (const t of state.thieves) ctx.fillRect(t.col * TILE_SIZE * scale - 2, t.row * TILE_SIZE * scale - 2, 5, 5);
     ctx.fillStyle = '#ffffff';
     for (const c of state.colonists) {
         const px = c.col * TILE_SIZE * scale;

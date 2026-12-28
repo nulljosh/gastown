@@ -202,6 +202,10 @@ export function jobTick(state) {
 // square away still counts (fat fingers), unless that square is a building of yours.
 export function tapTarget(state, wx, wy) {
     const col = Math.floor(wx / TILE_SIZE), row = Math.floor(wy / TILE_SIZE);
+    // A thief wins the tap: they are the thing in a hurry.
+    const thief = state.thieves?.find(t => Math.abs(wx - (t._renderX ?? (t.col + 0.5) * TILE_SIZE)) < 24
+        && Math.abs(wy - ((t._renderY ?? (t.row + 0.5) * TILE_SIZE) - 6)) < 26);
+    if (thief) return { thief, col, row };
     const far = (x, y) => Math.hypot(wx - x, wy - y);
     const under = state.resourceNodes.find(n => n.col === col && n.row === row);
     let crew = null, best = under ? far((col + 0.5) * TILE_SIZE, (row + 0.5) * TILE_SIZE) : Infinity;
@@ -228,7 +232,7 @@ const worksAt = (c, node) => {
 };
 export function crewFor(state, node, picked = []) {
     if (picked.length) return state.colonists.filter(c => picked.includes(c.id));
-    const free = state.colonists.filter(c => c.job === 'idle');
+    const free = state.colonists.filter(c => c.job === 'idle' && !c.chase);
     if (free.length) return free;
     const dist = c => Math.abs(c.col - node.col) + Math.abs(c.row - node.row);
     const other = state.colonists.filter(c => !worksAt(c, node)).sort((a, b) => dist(a) - dist(b))[0];
@@ -239,7 +243,7 @@ export function orderGather(c, node, pathfinder) {
     const beside = Math.abs(c.col - node.col) + Math.abs(c.row - node.row) <= 1;
     const path = beside ? [] : pathfinder.findPathNear(c.col, c.row, node.col, node.row);
     if (!beside && !path.length) return false;
-    c.job = 'gather';
+    c.job = 'gather'; c.chase = null;
     c.pathCols = path.map(p => p.col); c.pathRows = path.map(p => p.row); c.pathIndex = 0;
     return true;
 }
@@ -247,7 +251,7 @@ export function orderGather(c, node, pathfinder) {
 export function orderMove(c, col, row, pathfinder) {
     const path = pathfinder.findPath(c.col, c.row, col, row);
     if (!path.length) return false;
-    c.job = 'idle';
+    c.job = 'idle'; c.chase = null;
     c.pathCols = path.map(p => p.col); c.pathRows = path.map(p => p.row); c.pathIndex = 0;
     return true;
 }

@@ -7,8 +7,9 @@ let url = URL(string: a[1])!, dir = URL(fileURLWithPath: a[2]), w = Double(a[3])
 var n = 0
 let conf = WKSnapshotConfiguration(); conf.snapshotWidth = NSNumber(value: w)
 func frame(_ v: WKWebView) {
-    v.evaluateJavaScript("window._film ? (window._film.step() ? 1 : 0) : -1") { r, e in
+    v.evaluateJavaScript("window._film ? (window._film.step() ? 1 : 0) : (window._err || -1)") { r, e in
         if let e { print("film: \(e)"); exit(1) }
+        if let failed = r as? String { print("film: the page failed: \(failed)"); exit(1) }
         let s = (r as? Int) ?? -1
         if s < 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { frame(v) }; return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
@@ -33,7 +34,10 @@ final class D: NSObject, WKNavigationDelegate {
     func webView(_ v: WKWebView, didFinish _: WKNavigation!) { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { frame(v) } }
 }
 let app = NSApplication.shared; app.setActivationPolicy(.prohibited)
-let v = WKWebView(frame: NSRect(x: 0, y: 0, width: w, height: h))
+let web = WKWebViewConfiguration()
+web.websiteDataStore = .nonPersistent()   // never record yesterday's cached scripts
+web.userContentController.addUserScript(WKUserScript(source: "addEventListener('error', e => window._err = e.message); addEventListener('unhandledrejection', e => window._err = String(e.reason));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+let v = WKWebView(frame: NSRect(x: 0, y: 0, width: w, height: h), configuration: web)
 let sel = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
 if v.responds(to: sel) { typealias F = @convention(c) (AnyObject, Selector, Bool) -> Void; unsafeBitCast(v.method(for: sel), to: F.self)(v, sel, false) }
 let win = NSWindow(contentRect: NSRect(x: -30000, y: -30000, width: w, height: h), styleMask: [.borderless], backing: .buffered, defer: false); win.contentView = v; win.orderBack(nil)

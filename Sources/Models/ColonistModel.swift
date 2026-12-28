@@ -13,6 +13,9 @@ struct ColonistModel: Identifiable, Codable, Sendable {
     var pathCols: [Int] = []
     var pathRows: [Int] = []
     var pathIndex: Int = 0
+    /// The thief they are after, and the pile to go back to when that is over.
+    var chase: UUID?
+    var back: UUID?
 
     var currentPathPosition: (col: Int, row: Int)? {
         guard pathIndex < pathCols.count else { return nil }

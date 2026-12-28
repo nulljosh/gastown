@@ -8,7 +8,7 @@ final class JobSystem {
     /// It only ever runs on a tap. Nobody finds work alone.
     func crew(for node: ResourceModel, picked: Set<UUID>, gameState gs: GameState) -> [UUID] {
         if !picked.isEmpty { return gs.colonists.filter { picked.contains($0.id) }.map(\.id) }
-        let free = gs.colonists.filter { $0.job == .idle }
+        let free = gs.colonists.filter { $0.job == .idle && $0.chase == nil }
         if !free.isEmpty { return free.map(\.id) }
         func worksHere(_ c: ColonistModel) -> Bool {
             guard c.job == .gather else { return false }
@@ -31,6 +31,7 @@ final class JobSystem {
         )
         guard !path.isEmpty else { return false }
         gameState.colonists[i].job = .idle
+        gameState.colonists[i].chase = nil
         gameState.colonists[i].pathCols = path.map(\.col)
         gameState.colonists[i].pathRows = path.map(\.row)
         gameState.colonists[i].pathIndex = 0
@@ -46,6 +47,7 @@ final class JobSystem {
         let path = beside ? [] : pathfinder.findPathNear(fromCol: c.col, fromRow: c.row, toCol: node.col, toRow: node.row)
         guard beside || !path.isEmpty else { return false }
         gameState.colonists[i].job = .gather
+        gameState.colonists[i].chase = nil
         gameState.colonists[i].pathCols = path.map(\.col)
         gameState.colonists[i].pathRows = path.map(\.row)
         gameState.colonists[i].pathIndex = 0

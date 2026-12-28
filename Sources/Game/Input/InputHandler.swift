@@ -35,6 +35,7 @@ final class InputHandler {
         case "2": gameState.pickBuilding(.generator)
         case "3": gameState.pickBuilding(.drill)
         case "4": gameState.pickBuilding(.beacon)
+        case "5": gameState.pickBuilding(.dog)
         case "x", "X": gameState.removeRequested = true
         default: break
         }

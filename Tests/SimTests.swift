@@ -327,7 +327,40 @@ final class SimTests: XCTestCase {
         XCTAssertEqual(ColonySystem.clockProgress(gs), 0.2, accuracy: 0.001)
     }
 
-    // MARK: - Camera
+    // MARK: - Thieves
+
+    private func street() -> (GameState, Pathfinder) {
+        let pf = Pathfinder(columns: WorldGenerator.gridSize, rows: WorldGenerator.gridSize)
+        var grid = Array(repeating: Array(repeating: TileType.road, count: WorldGenerator.gridSize), count: WorldGenerator.gridSize)
+        for r in 60..<62 { for c in 60..<62 { grid[r][c] = .building } }
+        pf.buildGraph(grid: grid)
+        let gs = GameState()
+        gs.buildings = [BuildingModel(id: UUID(), type: .generator, col: 60, row: 60)]
+        gs.currentTick = ThiefSystem.firstThief + 1
+        return (gs, pf)
+    }
+
+    func testAThiefLeftAloneGetsAway() {
+        let (gs, pf) = street()
+        let thieves = ThiefSystem(), jobs = JobSystem()
+        XCTAssertTrue(thieves.spawn(gs, pathfinder: pf))
+        let before = gs.resources[.materials] ?? 0
+        for _ in 0..<150 { gs.currentTick += 1; jobs.tick(gameState: gs); thieves.tick(gs, jobs: jobs, pathfinder: pf) }
+        XCTAssertEqual(gs.resources[.materials], before - 10)
+    }
+
+    func testTappingAThiefGetsItBack() {
+        let (gs, pf) = street()
+        let thieves = ThiefSystem(), jobs = JobSystem()
+        gs.colonists = [ColonistModel(id: UUID(), name: "Alex", col: 58, row: 60)]
+        XCTAssertTrue(thieves.spawn(gs, pathfinder: pf))
+        XCTAssertEqual(thieves.chase(gs, thief: gs.thieves[0], picked: []).count, 1)
+        let before = gs.resources[.materials]
+        for _ in 0..<80 { gs.currentTick += 1; jobs.tick(gameState: gs); thieves.tick(gs, jobs: jobs, pathfinder: pf) }
+        XCTAssertTrue(gs.thieves.isEmpty)
+        XCTAssertEqual(gs.resources[.materials], before)
+        XCTAssertNil(gs.colonists[0].chase)
+    }
 
     func testPinchingOutZoomsIn() {
         let camera = CameraController()

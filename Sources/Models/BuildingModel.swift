@@ -6,6 +6,7 @@ enum BuildingType: String, Codable, Sendable, CaseIterable {
     case generator
     case drill
     case beacon
+    case dog
 
     var displayName: String {
         switch self {
@@ -13,6 +14,7 @@ enum BuildingType: String, Codable, Sendable, CaseIterable {
         case .generator: "Generator"
         case .drill: "Drill"
         case .beacon: "Steam Clock"
+        case .dog: "Guard Dog"
         }
     }
 
@@ -22,6 +24,7 @@ enum BuildingType: String, Codable, Sendable, CaseIterable {
         case .generator: [.materials: 15]
         case .drill: [.materials: 12, .power: 2]
         case .beacon: [.materials: 400]   // stage one; GameState.cost(of:) knows the rest
+        case .dog: [.materials: 20]
         }
     }
 
@@ -31,13 +34,14 @@ enum BuildingType: String, Codable, Sendable, CaseIterable {
         case .generator: "Makes power"
         case .drill: "Mines a pile for you, burns power"
         case .beacon: "Three stages. Raise it to win"
+        case .dog: "Chases off thieves nearby"
         }
     }
 
     var tileSize: (w: Int, h: Int) {
         switch self {
         case .shelter, .generator, .beacon: (2, 2)
-        case .drill: (1, 1)
+        case .drill, .dog: (1, 1)
         }
     }
 }
