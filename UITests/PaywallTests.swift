@@ -59,6 +59,21 @@ final class PaywallTests: XCTestCase {
         waitFor("Two more saved colonies")
     }
 
+    /// The game itself, for the pictures: a staged colony, then a build card picked, then a building picked.
+    func testColonyScreens() {
+        launch(["-colony", "-thief"])
+        waitFor("STEAM CLOCK")
+        sleep(3)
+        picture("game")
+        tap("card-generator")
+        sleep(1)
+        picture("build")
+        tap("card-generator")
+        tap("pause")
+        sleep(1)
+        picture("pause")
+    }
+
     private func launch(_ arguments: [String]) {
         app.terminate()
         app.launchArguments = arguments

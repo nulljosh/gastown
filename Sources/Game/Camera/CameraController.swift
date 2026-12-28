@@ -21,12 +21,20 @@ final class CameraController {
     }
 
     func panBy(delta: CGPoint) {
-        cameraNode.position.x -= delta.x * currentZoom
-        cameraNode.position.y -= delta.y * currentZoom
+        // The delta is already in scene points, zoom included, so the street stays under the finger.
+        cameraNode.position.x -= delta.x
+        cameraNode.position.y -= delta.y
     }
 
     func zoom(by amount: CGFloat) {
         currentZoom = max(minZoom, min(maxZoom, currentZoom - amount))
+        cameraNode.setScale(currentZoom)
+    }
+
+    /// Fingers apart (scale above 1) shows the world bigger, which is a smaller camera scale.
+    func pinch(scale: CGFloat) {
+        guard scale > 0 else { return }
+        currentZoom = max(minZoom, min(maxZoom, currentZoom / scale))
         cameraNode.setScale(currentZoom)
     }
 

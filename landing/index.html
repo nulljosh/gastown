@@ -1,124 +1,110 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Gastown. A Vancouver colony game.</title>
-<meta name="description" content="Lead a small crew through rainy Vancouver. Send them to work, build drills and generators that run on their own, and raise the Gastown Steam Clock. On Mac, iPhone and iPad, and in your browser.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#05070d" media="(prefers-color-scheme: dark)">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gastown. Raise the Steam Clock.</title>
+<meta name="description" content="A small colony game set in rainy Vancouver. Tap to send your crew, build machines that work on their own, and raise the Gastown Steam Clock. Free, and it runs right here.">
+<meta name="theme-color" content="#121a40">
 <link rel="canonical" href="https://gastown.jaybulb.com/">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gastown">
-<meta property="og:title" content="Gastown. A Vancouver colony game.">
-<meta property="og:description" content="Lead a small crew through rainy Vancouver. Build machines that run on their own and raise the Steam Clock.">
+<meta property="og:title" content="Gastown. Raise the Steam Clock.">
+<meta property="og:description" content="Tap to send your crew, build machines that work on their own, and raise the Gastown Steam Clock.">
 <meta property="og:url" content="https://gastown.jaybulb.com/">
 <meta property="og:image" content="https://gastown.jaybulb.com/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://gastown.jaybulb.com/og.png">
 <meta name="apple-itunes-app" content="app-id=6782618198">
-<link rel="stylesheet" href="tokens.css">
-<link rel="stylesheet" href="landing.css">
-<script src="landing.js" defer></script>
+<style>
+@font-face{font-family:"Gastown Sans";src:url(fonts/GastownSans-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Gastown Sans";src:url(fonts/GastownSans-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+*{box-sizing:border-box;margin:0}
+html{background:#121a40;color:#f0f6ff;font:17px/1.5 "Gastown Sans",-apple-system,system-ui,sans-serif;scroll-behavior:smooth}
+/* The game is the page: it fills the window, with one strip under it to get to the rest. */
+#stage{height:calc(100vh - 56px);height:calc(100svh - 56px);background:#182a6c}
+#stage iframe{display:block;width:100%;height:100%;border:0}
+.strip{position:sticky;top:0;z-index:5;height:56px;display:flex;align-items:center;gap:24px;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));background:#0a0c1c;border-bottom:2px solid #2a3672}
+.strip b{display:flex;align-items:center;gap:8px;font-size:18px;letter-spacing:.06em;margin-right:auto}
+.strip b img{width:28px;height:28px;border-radius:7px}
+.strip a{color:#acbad8;font-weight:700;font-size:14px;letter-spacing:.06em;text-decoration:none;white-space:nowrap}
+.strip a:hover{color:#fff}
+.strip a.store{line-height:0}
+main{max-width:720px;margin:0 auto;padding:64px 24px}
+h1{font-size:34px;line-height:1.15;margin-bottom:16px;text-wrap:balance}
+h2{font-size:22px;margin:40px 0 8px}
+p{color:#d2def5;margin-bottom:12px}
+a{color:#ffde5a}
+kbd{font:700 14px "Gastown Sans",ui-monospace,Menlo,monospace;background:#1b2452;border:1px solid #2a3672;border-radius:5px;padding:2px 7px}
+video{display:block;width:100%;aspect-ratio:16/9;background:#1b2452;border-radius:10px;margin:8px 0 12px}
+.wide{max-width:1040px;margin:0 auto;padding:56px 24px 0;scroll-margin-top:56px}
+.wide h2{margin-top:0}
+.four{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0 8px}
+.four div{background:#1b2452;border:2px solid #0a0c1c;border-radius:14px;box-shadow:inset 0 2px 0 #4a5aa8,0 4px 0 #0a0c1c;padding:12px 8px;text-align:center;font-size:13px;line-height:1.3;color:#acbad8}
+.four img{display:block;height:64px;margin:0 auto 8px;image-rendering:pixelated}
+.four b{display:block;color:#f0f6ff;font-size:14px;letter-spacing:.04em}
+.badge{display:inline-block;margin-top:8px;line-height:0}
+footer{margin-top:96px;background:#0a0c1c;overflow:hidden}
+#street{display:block;width:100%;height:200px}
+.story{max-width:1080px;margin:0 auto;padding:72px 24px 56px;display:flex;align-items:center;gap:32px}
+.story img{flex:none;border-radius:20px}
+.story h2{font-size:clamp(30px,4vw,44px);line-height:1.15;margin:0 0 8px}
+.story p{margin:0;text-wrap:balance}
+.dir{max-width:1080px;margin:0 auto;padding:0 24px 40px;display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.dir h3{font-size:20px;line-height:32px;color:#ffde5a}
+.dir a{display:block;padding:10px 0;color:#d2def5;font-size:15px;line-height:24px;text-decoration:none}
+.dir a:hover{color:#fff}
+.meta{margin:0;padding:24px;border-top:1px solid #2a3672;text-align:center;font-size:14px;line-height:20px;text-wrap:balance}
+.meta span{color:#e84048}
+.crew{display:flex;justify-content:center;align-items:flex-end;gap:10px;height:96px;padding-top:16px;background:linear-gradient(#0a0c1c,#182a6c)}
+.crew img{height:80px;image-rendering:pixelated}
+.crew img.clock{height:96px}
+@media(max-width:600px){.strip{gap:14px}.strip b span{display:none}.strip a{font-size:13px;letter-spacing:.02em}.strip a[href="#how"]{display:none}.four{grid-template-columns:repeat(2,1fr)}.four div:last-child{grid-column:1/-1}footer{margin-top:64px}.story{padding:48px 20px 32px;gap:20px}.story img{width:64px;height:64px}.dir{padding:0 20px 24px;gap:12px}.dir h3{font-size:18px}.dir a{font-size:14px}}
+</style>
 </head>
 <body>
-
-<aside aria-label="App Store"><a class="store-bar" href="https://apps.apple.com/app/id6782618198"><span>Gastown is on the App Store for iPhone, iPad and Mac</span><img src="app-store.svg" alt="Download on the App Store" width="105" height="35"></a></aside>
-
-<header class="nav" aria-label="Site">
-  <nav class="nav-links" aria-label="Main">
-    <a href="#features">The game</a>
-    <a href="#controls">Controls</a>
-  </nav>
-  <a class="nav-brand" href="#top" aria-label="Gastown home"><img src="icon.svg" alt="" width="28" height="28"><span>Gastown</span></a>
-  <div class="nav-end">
-    <a class="btn btn-solid" href="app/">Play now</a>
-  </div>
-</header>
-
-<!-- Art: halftone dot masks drawn from the game's own sprites and frames by scripts/gen_landing_art.py. No outside photos. -->
-<main id="top">
-<section class="hero" id="hero">
-  <div class="hero-bg" aria-hidden="true">
-    <video class="hero-video" src="hero.mp4" poster="hero-poster.jpg" autoplay muted loop playsinline preload="auto" data-parallax="0.35"></video>
-  </div>
-  <div class="wrap center hero-copy" data-parallax="0.3" data-fade>
-    <p class="label">Gastown, a Vancouver colony game</p>
-    <h1 class="hero-h1">Raise the Steam Clock.</h1>
-    <p class="lead">Send the crew. Build the machines. Keep the city running.</p>
-    <div class="cta">
-      <a class="btn btn-solid" href="app/">Play now</a>
-    </div>
-    <p class="fine">Free in your browser.</p>
-  </div>
-</section>
-
-<section class="band" id="features">
-  <div class="band-head">
-    <div class="art band-art" style="--img: url(art/band.png)" aria-hidden="true" data-parallax-art="0.2"></div>
-    <div class="band-copy reveal">
-      <p class="label">What you do</p>
-      <h2>Raise the Steam Clock</h2>
-      <p>Gather materials and power. Drills mine for you and generators keep them running. Build enough and the clock on Water Street whistles again.</p>
-    </div>
-  </div>
-  <div class="frows">
-    <article class="frow reveal"><div class="art" style="--img: url(art/crew.png)" aria-hidden="true" data-parallax-art="0.14"></div><div><p class="label">Command</p><h3>Send the crew</h3><p>Drag a box around colonists, click a resource, and they work it until you say otherwise.</p></div></article>
-    <article class="frow reveal"><div class="art" style="--img: url(art/machines.png)" aria-hidden="true" data-parallax-art="0.14"></div><div><p class="label">Build</p><h3>Four buildings</h3><p>Shelters add beds. Generators make power. A drill beside a resource mines it and burns power. The Steam Clock wins.</p></div></article>
-    <article class="frow reveal"><div class="art" style="--img: url(art/clock.png)" aria-hidden="true" data-parallax-art="0.14"></div><div><p class="label">Grow</p><h3>A crew that grows</h3><p>A free bed and ten food bring a new survivor every day, up to twenty. More hands, a sooner clock.</p></div></article>
-  </div>
-  <div class="cells" id="controls">
-    <article class="cell reveal"><p class="label">Your orders</p><h3>Nobody moves until you say so</h3><p>Colonists only move when you tell them to. Pick one, then pick the spot. Machines are the only thing that works alone.</p></article>
-    <article class="cell reveal"><p class="label">Controls</p><h3>Touch or keys</h3><p>Tap a survivor, then the ground. On Mac, WASD pans, B opens the build menu, 1 to 4 pick a building and Space pauses.</p></article>
-    <article class="cell reveal"><p class="label">The win</p><h3>The clock whistles</h3><p>Raise the Steam Clock and Gastown is yours. About fifteen minutes if you build well.</p></article>
-  </div>
-</section>
-
-<section class="sec field" id="film">
-  <div class="wrap center">
-    <div class="reveal">
-      <i class="wing" aria-hidden="true"></i>
-      <p class="label">A real run</p>
-      <h2>See it played</h2>
-      <p class="body">Drag a box around colonists, click a resource to gather it, and press B to build.</p>
-    </div>
-    <div class="stage film-stage reveal">
-      <div class="art stage-art" style="--img: url(art/film.png)" aria-hidden="true" data-parallax-art="0.18"></div>
-      <figure class="film">
-        <video src="hero.mp4" poster="hero-poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="A real playthrough: drag a box around colonists, click a resource to gather, press B to build."></video>
-      </figure>
-    </div>
-  </div>
-</section>
-
-<section class="sec plats" id="play">
-  <div class="wrap center">
-    <p class="label reveal">Play</p>
-    <h2 class="reveal">Pick your screen</h2>
-    <p class="body reveal">One game on every Apple device. Nothing to install in the browser.</p>
-    <div class="plat-row">
-      <div class="reveal"><small>Mac, iPhone and iPad</small><b>App Store</b><p>Touch on phone and tablet, keyboard and mouse on Mac.</p><a class="store-badge" href="https://apps.apple.com/app/id6782618198"><img src="app-store.svg" alt="Download on the App Store" width="150" height="50"></a></div>
-      <div class="reveal"><small>Any browser</small><b>Play now</b><p>No install. Works on a phone, tablet or computer.</p><a class="btn btn-ghost" href="app/">Open the game</a></div>
-    </div>
-  </div>
-</section>
+<div id="stage"><iframe src="app/" title="Gastown, the game. Tap a supply pile to send your crew." allow="fullscreen"></iframe></div>
+<nav class="strip" aria-label="Site">
+  <b><img src="icon.png" alt="" width="28" height="28"><span>GASTOWN</span></b>
+  <a href="#trailer">TRAILER</a>
+  <a href="#letsplay">LET&rsquo;S PLAY</a>
+  <a href="#how">HOW TO PLAY</a>
+  <a class="store" href="https://apps.apple.com/app/id6782618198"><img src="app-store.svg" alt="Download on the App Store" width="105" height="35"></a>
+</nav>
+<section class="wide" id="trailer"><h2>The trailer</h2><video controls preload="none" playsinline poster="film/trailer.jpg" src="film/trailer.mp4"></video></section>
+<section class="wide" id="letsplay"><h2>Let&rsquo;s play</h2><p>A first day in Gastown, from four people to the Steam Clock, streamed at full volume.</p><video controls preload="none" playsinline poster="film/letsplay.jpg" src="film/letsplay.mp4"></video></section>
+<main>
+<h1>Four people, a wet street, and a clock that stopped.</h1>
+<p>It is raining in Vancouver, the way it does. The Steam Clock on Water Street has gone quiet and your crew of four means to raise a new one. That takes bricks, and power, and more hands than you have.</p>
+<p>You point and they go. Tap a pile of bricks and the crew walks over and gets to work. Build a drill beside it and the drill takes over, so the crew can move on. Machines run by themselves. People only do what you ask.</p>
+<h2 id="how">How to play</h2>
+<p>Tap a supply pile to send your crew. Tap a build card, then the street. That is all of it. On a computer you can also pan with <kbd>W A S D</kbd>, zoom with the scroll wheel, pick a card with <kbd>1 to 5</kbd> and pause with <kbd>Space</kbd>.</p>
+<div class="four">
+  <div><img src="app/sprites/shelter.png" alt=""><b>SHELTER</b>Beds for four more crew</div>
+  <div><img src="app/sprites/generator.png" alt=""><b>GENERATOR</b>Makes power on its own</div>
+  <div><img src="app/sprites/drill.png" alt=""><b>DRILL</b>Mines a pile, faster beside a generator</div>
+  <div><img src="app/sprites/dog.png" alt=""><b>GUARD DOG</b>Thieves will rob you. The dog disagrees</div>
+  <div><img src="app/sprites/beacon.png" alt=""><b>STEAM CLOCK</b>Three stages to win</div>
+</div>
+<p>A spare bed and ten food bring one more person each day, up to twenty. Fill the bar at the top to raise the clock. Its first two stages each let you keep one of three upgrades. <a href="https://github.com/nulljosh/gastown/blob/main/docs/RULES.md">The full rules</a> fit on one page.</p>
+<h2>Nothing to lose</h2>
+<p>Thieves will help themselves to your supplies, but nobody gets hungry or hurt, and there is no timer. It is a small game about getting a street working again, about fifteen minutes if you build well. It saves by itself.</p>
+<h2>On your phone</h2>
+<p>Gastown is the same game on iPhone, iPad and Mac, with a few more neighbourhoods to settle.</p>
+<a class="badge" href="https://apps.apple.com/app/id6782618198"><img src="app-store.svg" alt="Download on the App Store" width="150" height="50"></a>
 </main>
-
-<footer class="foot" id="footer">
-  <div class="foot-top">
-    <div class="foot-brand"><img src="icon.svg" alt="" width="40" height="40"><b>Gastown</b><p>A Vancouver colony game.</p></div>
-    <nav class="foot-cols" aria-label="Footer">
-      <div><p class="label">Play</p><a href="app/">Play in browser</a><a href="https://apps.apple.com/app/id6782618198">App Store</a><a href="#features">The game</a><a href="#controls">Controls</a></div>
-      <div><p class="label">Source</p><a href="https://github.com/nulljosh/gastown">GitHub</a><a href="https://github.com/nulljosh/gastown/blob/main/docs/CONTROLS.md">Controls doc</a><a href="privacy.html">Privacy</a></div>
-      <div><p class="label">More</p><a href="https://jaybulb.com">Joshua Trommel</a><a href="mailto:info@jaybulb.com?subject=Gastown">Feedback</a><a href="#top">Back to top</a></div>
-    </nav>
-  </div>
-  <div class="word-band" aria-hidden="true"><canvas class="word-canvas"></canvas></div>
-  <p class="legal">&copy; 2026 Joshua Trommel &middot; Apache License 2.0 &middot; <a href="privacy.html">Privacy</a></p>
+<footer>
+  <div class="story"><img src="icon.png" alt="" width="88" height="88" loading="lazy"><div><h2>And the clock whistles again.</h2><p>Five buildings, one crew, and a street with its lights back on.</p></div></div>
+  <nav class="dir" aria-label="Footer">
+    <div><h3>Play</h3><a href="#stage">In your browser</a><a href="https://apps.apple.com/app/id6782618198">App Store</a><a href="#trailer">Trailer</a><a href="#how">How to play</a></div>
+    <div><h3>Inside</h3><a href="https://github.com/nulljosh/gastown">Source</a><a href="https://github.com/nulljosh/gastown/blob/main/docs/RULES.md">The rules</a><a href="https://github.com/nulljosh/gastown/issues">Report a problem</a></div>
+    <div><h3>Project</h3><a href="https://scold.jaybulb.com">Scold, the studio</a><a href="https://hohohorde.jaybulb.com">Ho Ho Horde</a><a href="privacy.html">Privacy</a><a href="https://jaybulb.com">Jaybulb</a></div>
+  </nav>
+  <p class="meta">Gastown v2.3.0 &middot; Apache License 2.0 &middot; &copy; 2026 Joshua Trommel &middot; Made with <span>&hearts;</span> in Vancouver, BC</p>
+  <canvas id="street" aria-hidden="true"></canvas>
+  <script type="module" src="footer.js"></script>
 </footer>
-
-<script src="footer-band.js" defer></script>
 </body>
 </html>

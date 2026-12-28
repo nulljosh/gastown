@@ -7,8 +7,8 @@ options:
 settings:
   DEVELOPMENT_TEAM: QMM486NPYC
   SWIFT_VERSION: "6.0"
-  MARKETING_VERSION: "2.1.0"
-  CURRENT_PROJECT_VERSION: "202612182000"
+  MARKETING_VERSION: "2.3.0"
+  CURRENT_PROJECT_VERSION: "202612281800"
 targets:
   Gastown:
     type: application
@@ -18,6 +18,8 @@ targets:
         excludes:
           - "AppiOS/**"
       - path: Resources
+        buildPhase: resources
+      - path: web/audio
         buildPhase: resources
       - path: Gastown.icon
     settings:
@@ -44,6 +46,8 @@ targets:
           - "AppiOS/**"
       - path: Sources/AppiOS
       - path: Resources
+        buildPhase: resources
+      - path: web/audio
         buildPhase: resources
       - path: Gastown.icon
     settings:

@@ -20,6 +20,10 @@ struct MiniMap: View {
                 let p = point(b.col, b.row)
                 ctx.fill(Path(CGRect(x: p.x - 2, y: p.y - 2, width: 4, height: 4)), with: .color(Theme.yellow))
             }
+            for t in gameState.thieves {
+                let p = point(t.col, t.row)
+                ctx.fill(Path(CGRect(x: p.x - 2.5, y: p.y - 2.5, width: 5, height: 5)), with: .color(HUD.red))
+            }
             let picked = gameState.selectedColonistIds.union([gameState.selectedColonistId].compactMap { $0 })
             for c in gameState.colonists {
                 let p = point(c.col, c.row)

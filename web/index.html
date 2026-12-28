@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Gastown</title>
-    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="icon" href="icon.png" type="image/png">
     <link rel="stylesheet" href="style.css">
     <style>.embed .menu-title,.embed .menu-subtitle{display:none}</style>
     <script>if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add('embed')</script>
@@ -16,7 +16,6 @@
     <canvas id="game"></canvas>
 
     <div id="menu">
-        <button class="theme-toggle" id="menu-theme" type="button">Theme</button>
         <div class="menu-title">GASTOWN</div>
         <div class="menu-subtitle">Send the crew. Raise the Steam Clock.</div>
         <button class="menu-btn" id="menu-new">NEW GAME</button>
@@ -32,30 +31,24 @@
                 <button class="diff-btn" data-diff="medium">MEDIUM</button>
                 <button class="diff-btn" data-diff="hard">HARD</button>
             </div>
+            <div class="menu-load-title">AUDIO</div>
+            <div class="difficulty-picker">
+                <button class="diff-btn" id="menu-music">MUSIC ON</button>
+                <button class="diff-btn" id="menu-sound">SOUND ON</button>
+            </div>
             <div class="menu-load-title">HOW TO PLAY</div>
             <div class="howto">
-                <div><b>Click</b> a survivor, or <b>drag a box</b> around a few</div>
-                <div><b>Click the ground</b> to send them there</div>
-                <div><b>Click a resource</b> and they work it until you say otherwise</div>
-                <div><b>B</b> opens the build menu, <b>1-4</b> picks a building</div>
-                <div><b>WASD</b> pans, <b>scroll</b> zooms, <b>Esc</b> deselects</div>
-                <div>Generators make power. Drills on a resource burn power to mine it.</div>
-                <div>Shelters add beds. A bed and 10 food brings a survivor each day.</div>
-                <div>Win: raise the Beacon.</div>
+                <div><b>Tap a supply pile</b> and your crew goes to work it</div>
+                <div><b>Tap one of the crew</b> first to send just them</div>
+                <div><b>Tap a build card</b>, then the street</div>
+                <div>Generators make power. Drills beside a pile mine it for you.</div>
+                <div>Shelters add beds. A bed and 10 food brings one more each day.</div>
+                <div>Fill the bar and raise the Steam Clock to win.</div>
             </div>
         </div>
     </div>
 
-    <div id="hud">
-        <div id="resource-bar"></div>
-        <div id="build-menu"></div>
-        <div id="colonist-panel"></div>
-        <div id="game-log"></div>
-        <div id="time-display"></div>
-        <div id="minimap-container">
-            <canvas id="minimap" width="150" height="150"></canvas>
-        </div>
-    </div>
+    <div id="hud"><canvas id="minimap" width="150" height="150"></canvas></div>
 
     <div id="pause-overlay"></div>
     <div id="save-indicator">SAVED</div>

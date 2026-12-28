@@ -1,290 +1,400 @@
 import SwiftUI
 
+/// The game HUD is one look, like the city: navy panels, ink edges, big type, big targets.
+/// Same layout and words as the web HUD (web/js/hud.js): supplies and crew on top, the clock bar,
+/// one line of help, and the four build cards along the bottom.
+enum HUD {
+    static let ink = Color(red: 0.04, green: 0.05, blue: 0.11)
+    static let panel = Color(red: 0.106, green: 0.141, blue: 0.322)
+    static let panel2 = Color(red: 0.165, green: 0.212, blue: 0.447)
+    static let edge = Color(red: 0.29, green: 0.353, blue: 0.659)
+    static let gold = Color(red: 1, green: 0.87, blue: 0.353)
+    static let white = Color(red: 0.94, green: 0.965, blue: 1)
+    static let soft = Color(red: 0.675, green: 0.729, blue: 0.847)
+    static let red = Color(red: 0.91, green: 0.25, blue: 0.28)
+
+    #if os(macOS)
+    static let tap = "CLICK"
+    #else
+    static let tap = "TAP"
+    #endif
+}
+
+/// A sprite from the asset catalog, kept as sharp pixels at any size.
+struct Pixel: View {
+    let name: String
+    var height: CGFloat
+    var body: some View {
+        Image(name).interpolation(.none).resizable().scaledToFit().frame(height: height)
+    }
+}
+
+private struct Panel: ViewModifier {
+    var fill = HUD.panel
+    var radius: CGFloat = 12
+    func body(content: Content) -> some View {
+        content
+            .background(RoundedRectangle(cornerRadius: radius).fill(fill))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(HUD.ink, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: radius).fill(HUD.ink).offset(y: 3))
+    }
+}
+
+extension View {
+    func panel(_ fill: Color = HUD.panel, radius: CGFloat = 12) -> some View { modifier(Panel(fill: fill, radius: radius)) }
+}
+
+/// The first-game coach: one line that moves on when the player does the thing.
+enum CoachLine {
+    enum Event { case ordered, built }
+
+    static func text(_ step: Int) -> String? {
+        switch step {
+        case 0: "\(HUD.tap) A PILE OF BRICKS. YOUR CREW GOES TO WORK"
+        case 1: "NOW \(HUD.tap) GENERATOR BELOW, THEN THE STREET"
+        case 2: "DRILLS MINE FOR YOU. FILL THE BAR, RAISE THE CLOCK"
+        default: nil
+        }
+    }
+
+    @MainActor static func advance(_ gs: GameState, _ event: Event) {
+        switch (gs.tutorialStep, event) {
+        case (0, .ordered): gs.tutorialStep = 1
+        case (1, .built): gs.tutorialStep = 2
+        case (2, .built): gs.tutorialStep = nil
+        default: break
+        }
+    }
+}
+
 struct HUDView: View {
     @Bindable var gameState: GameState
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            Color.clear.allowsHitTesting(false)
-
-            // Resource bar
-            VStack(spacing: 0) {
-                ResourceBar(gameState: gameState)
-                    .padding(8)
-                Spacer()
-            }
-
-            // Build menu
-            if gameState.showBuildMenu {
-                HStack {
-                    BuildMenu(gameState: gameState)
-                        .padding(8)
-                        .allowsHitTesting(true)
-                    Spacer()
-                }
-                .padding(.top, 50)
-            }
-
-            // Colonist panel
-            if gameState.selectedColonist != nil {
-                HStack {
-                    Spacer()
-                    ColonistPanel(gameState: gameState)
-                        .padding(8)
-                        .allowsHitTesting(true)
-                }
-                .padding(.top, 50)
-            }
-
-            // Game log + minimap row
-            VStack {
-                Spacer()
-                HStack(alignment: .bottom) {
-                    gameLogView
-                        .padding(8)
-                    Spacer()
-                    MiniMap(gameState: gameState)
-                        .padding(8)
-                }
-                .padding(.bottom, 110)
-            }
-
-            // Pause overlay
-            if gameState.isPaused && !gameState.showSettings {
-                Color.black.opacity(0.45)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-                VStack(spacing: 12) {
-                    Text("PAUSED")
-                        .font(.gastown(size: 36, weight: .bold))
-                        .foregroundStyle(Theme.text1)
-                    GlassButton(label: "RESUME", isPrimary: true) { gameState.isPaused = false }
-                    GlassButton(label: "SETTINGS") {
-                        gameState.showSettings = true
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .allowsHitTesting(true)
-            }
-
-            // Time display
-            VStack {
-                Spacer()
-                HStack {
-                    Spacer()
-                    Text("Day \(gameState.currentTick / ColonySystem.ticksPerDay + 1) | \(gameState.currentHour):00 | \(gameState.isNight ? "NIGHT" : "DAY")")
-                        .font(.gastown(size: 10))
-                        .foregroundStyle(Theme.text3)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(.ultraThinMaterial))
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.border, lineWidth: 0.5))
-                        .padding(8)
-                }
-                .padding(.bottom, 110)
-            }
-
-            if gameState.victoryShown && !gameState.victoryDismissed {
+        GeometryReader { geo in
+            let compact = geo.size.width < 700
+            ZStack {
                 VStack(spacing: 8) {
-                    Text("THE STEAM CLOCK STANDS")
-                        .font(.gastown(size: 28, weight: .bold))
-                        .foregroundStyle(Theme.accent)
-                    Text("Day \(gameState.currentTick / ColonySystem.ticksPerDay + 1). \(gameState.colonists.count) colonists. Keep playing or start a new game.")
-                        .font(.gastown(size: 13))
-                        .foregroundStyle(Theme.text1)
-                    Button("Keep playing") { gameState.victoryDismissed = true; gameState.isPaused = false }
-                        .buttonStyle(.borderedProminent)
-                }
-                .padding(24)
-                .liquidGlass(in: RoundedRectangle(cornerRadius: Theme.radiusLg), fallback: .ultraThinMaterial)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-
-            // Save indicator
-            if gameState.showSaveIndicator {
-                VStack {
-                    HStack {
-                        Spacer()
-                        Text("SAVED")
-                            .font(.gastown(size: 12, weight: .bold))
-                            .foregroundStyle(Theme.green)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(Theme.glass))
-                            .overlay(Capsule().stroke(Theme.green.opacity(0.4), lineWidth: 1))
-                            .padding(8)
+                    topBar(compact: compact)
+                    goalBar
+                    if let hint { hintLine(hint.text, coach: hint.coach) }
+                    if let thief = gameState.thieves.first { thiefAlert(thief) }
+                    Spacer(minLength: 0)
+                    if let toast = gameState.toast { toastLine(toast) }
+                    if let b = gameState.buildings.first(where: { $0.id == gameState.selectedBuildingId }) { buildingLine(b) }
+                    ZStack(alignment: .bottomTrailing) {
+                        tray(compact: compact).frame(maxWidth: .infinity)
+                        if !compact { MiniMap(gameState: gameState) }
                     }
-                    Spacer()
+                }
+                .padding(10)
+
+                if gameState.isPaused && !gameState.showSettings && !winShowing && offer == nil { pauseCard }
+                if let offer, !winShowing { pickCard(offer, short: geo.size.height < 480) }
+                if winShowing { winCard }
+                if gameState.showSettings { SettingsView(gameState: gameState) }
+            }
+        }
+    }
+
+    // MARK: top
+
+    private func topBar(compact: Bool) -> some View {
+        HStack(spacing: compact ? 4 : 6) {
+            ForEach([ResourceType.food, .materials, .power], id: \.self) { type in
+                chip(icon: "res_\(type.rawValue)", text: "\(gameState.resources[type, default: 0])", compact: compact)
+                    .accessibilityLabel("\(type.rawValue) \(gameState.resources[type, default: 0])")
+            }
+            chip(icon: "colonist_0_idle", text: "\(gameState.colonists.count)/\(ColonySystem.beds(gameState))", compact: compact)
+                .accessibilityLabel("crew \(gameState.colonists.count) of \(ColonySystem.beds(gameState)) beds")
+            if let free = freeHands.first {
+                Button { gameState.cameraJump = (free.col, free.row) } label: {
+                    Text("\(freeHands.count) FREE")
+                        .font(.gastown(size: compact ? 11 : 15, weight: .bold))
+                        .foregroundStyle(HUD.ink)
+                        .padding(.horizontal, compact ? 7 : 12)
+                        .frame(height: compact ? 36 : 40)
+                        .panel(HUD.gold)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("free")
+            }
+            Spacer(minLength: 0)
+            if !compact {
+                Text("DAY \(gameState.currentTick / ColonySystem.ticksPerDay + 1)")
+                    .font(.gastown(size: 14, weight: .bold))
+                    .foregroundStyle(HUD.soft)
+                    .padding(.horizontal, 12)
+                    .frame(height: 40)
+                    .panel()
+            }
+            Button { gameState.isPaused = true } label: {
+                Text("II")
+                    .font(.gastown(size: 15, weight: .bold))
+                    .foregroundStyle(HUD.white)
+                    .frame(width: compact ? 40 : 44, height: compact ? 40 : 44)
+                    .panel()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Pause")
+            .accessibilityIdentifier("pause")
+        }
+    }
+
+    private func chip(icon: String, text: String, compact: Bool) -> some View {
+        HStack(spacing: compact ? 2 : 6) {
+            Pixel(name: icon, height: compact ? 22 : 28)
+            Text(text)
+                .font(.gastown(size: compact ? 13 : 17, weight: .bold))
+                .foregroundStyle(HUD.white)
+                .monospacedDigit()
+                .fixedSize()
+        }
+        .padding(.leading, compact ? 2 : 6)
+        .padding(.trailing, compact ? 6 : 12)
+        .frame(height: compact ? 36 : 40)
+        .panel()
+    }
+
+    /// Under the hint and off to the right: the top bar is full on a phone, and nothing above moves when it shows.
+    private func thiefAlert(_ thief: ThiefModel) -> some View {
+        HStack {
+            Spacer(minLength: 0)
+            Button { gameState.cameraJump = (thief.col, thief.row) } label: {
+                Text(gameState.thieves.count == 1 ? "1 THIEF" : "\(gameState.thieves.count) THIEVES")
+                    .font(.gastown(size: 13, weight: .bold))
+                    .foregroundStyle(HUD.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .panel(HUD.red)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("thief")
+        }
+    }
+
+    private var freeHands: [ColonistModel] {
+        gameState.colonists.filter { $0.job == .idle && $0.chase == nil && !$0.hasPath }
+    }
+
+    private var goalBar: some View {
+        let p = ColonySystem.clockProgress(gameState)
+        let won = ColonySystem.isVictory(gameState)
+        let stage = gameState.clockStage
+        return HStack(spacing: 8) {
+            Pixel(name: "beacon", height: 30)
+            GeometryReader { bar in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(HUD.ink)
+                    Capsule().fill(HUD.gold).frame(width: max(4, bar.size.width * p))
                 }
             }
+            .frame(height: 12)
+            Text(won ? "THE CLOCK STANDS" : p >= 1 ? "READY. \(stage > 0 ? "RAISE" : "BUILD") THE STEAM CLOCK" : "CLOCK \(stage + 1) OF 3 · \(Int(p * 100))%")
+                .font(.gastown(size: 12, weight: .bold))
+                .foregroundStyle(HUD.white)
+                .fixedSize()
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, 12)
+        .frame(height: 34)
+        .frame(maxWidth: 440)
+        .panel()
+        .accessibilityElement(children: .combine)
+        .allowsHitTesting(false)
+    }
 
-            // Auto-save dot
-            if gameState.autoSaveEnabled && gameState.lastSaveSlot != nil {
-                VStack {
-                    HStack {
-                        Spacer()
-                        Circle()
-                            .fill(Theme.green)
-                            .frame(width: 6, height: 6)
-                            .padding(.trailing, 12)
-                            .padding(.top, gameState.showSaveIndicator ? 44 : 12)
-                    }
-                    Spacer()
+    // MARK: one line of help
+
+    /// Placing a building, then who is picked, then the first-game coach.
+    private var hint: (text: String, coach: Bool)? {
+        if gameState.inputMode == .build, let type = gameState.selectedBuildingType {
+            return (type == .drill ? "\(HUD.tap) BESIDE A PILE. TOUCH A GENERATOR FOR +50%" : "\(HUD.tap) THE STREET TO BUILD", false)
+        }
+        let picked = gameState.pickedIds
+        if !picked.isEmpty {
+            let who = picked.count == 1 ? gameState.colonists.first { picked.contains($0.id) }?.name.uppercased() ?? "1 PICKED" : "\(picked.count) PICKED"
+            return ("\(who): \(HUD.tap) A PILE OR THE STREET", false)
+        }
+        if let step = gameState.tutorialStep, let text = CoachLine.text(step) { return (text, true) }
+        return nil
+    }
+
+    private func hintLine(_ text: String, coach: Bool) -> some View {
+        Text(text)
+            .font(.gastown(size: 13, weight: .bold))
+            .multilineTextAlignment(.center)
+            .foregroundStyle(coach ? HUD.ink : HUD.gold)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .panel(coach ? HUD.gold : HUD.ink, radius: 10)
+            .allowsHitTesting(false)
+            .accessibilityIdentifier("hint")
+    }
+
+    private func toastLine(_ text: String) -> some View {
+        Text(text)
+            .font(.gastown(size: 13, weight: .bold))
+            .foregroundStyle(HUD.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 10).fill(HUD.ink.opacity(0.9)))
+            .allowsHitTesting(false)
+    }
+
+    private func buildingLine(_ b: BuildingModel) -> some View {
+        HStack(spacing: 10) {
+            Text("\(b.type.displayName.uppercased()): \(b.type == .shelter && gameState.perks.contains(.bunks) ? "BEDS FOR 6 MORE CREW" : b.type.description.uppercased())")
+                .font(.gastown(size: 13, weight: .bold))
+                .foregroundStyle(HUD.white)
+            if b.type != .beacon {   // the clock stays
+                Button { gameState.removeRequested = true } label: {
+                    Text("REMOVE")
+                        .font(.gastown(size: 13, weight: .bold))
+                        .foregroundStyle(HUD.white)
+                        .padding(.horizontal, 12)
+                        .frame(height: 36)
+                        .panel(HUD.red, radius: 8)
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("remove")
             }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .panel(radius: 10)
+    }
 
-            // Bottom toolbar
-            VStack {
-                Spacer()
+    // MARK: build cards
 
-                // Main toolbar
-                HStack(spacing: 8) {
-                    toolbarPill(label: gameState.isPaused ? "PLAY" : "PAUSE") {
-                        gameState.isPaused.toggle()
-                    }
-                    toolbarPill(label: "BUILD", isActive: gameState.showBuildMenu) {
-                        gameState.showBuildMenu.toggle()
-                        if !gameState.showBuildMenu {
-                            gameState.inputMode = .normal
-                            gameState.selectedBuildingType = nil
+    private func tray(compact: Bool) -> some View {
+        let ready = ColonySystem.clockProgress(gameState) >= 1 && !ColonySystem.isVictory(gameState)
+        return HStack(spacing: compact ? 5 : 8) {
+            ForEach(BuildingType.allCases, id: \.self) { type in
+                let on = gameState.inputMode == .build && gameState.selectedBuildingType == type
+                let dim = !gameState.canAfford(type)
+                Button { gameState.pickBuilding(type) } label: {
+                    VStack(spacing: 2) {
+                        Pixel(name: type.rawValue, height: compact ? 40 : 48).opacity(dim ? 0.45 : 1)
+                        Spacer(minLength: 0)
+                        Text(type.displayName.uppercased())
+                            .font(.gastown(size: compact ? 9.5 : 11, weight: .bold))
+                            .foregroundStyle(on ? HUD.ink : dim ? HUD.soft : HUD.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        HStack(spacing: 2) {
+                            ForEach((gameState.cost(of: type) ?? [:]).sorted { $0.key.rawValue < $1.key.rawValue }, id: \.key) { res, amount in
+                                Pixel(name: "res_\(res.rawValue)", height: compact ? 13 : 16)
+                                Text(amount >= 1000 ? "\(amount / 1000)K" : "\(amount)")
+                                    .font(.gastown(size: compact ? 11 : 12, weight: .bold))
+                                    .foregroundStyle(on ? HUD.ink : HUD.soft)
+                                    .padding(.trailing, 3)
+                            }
                         }
-                        TutorialView.checkAdvance(gameState: gameState, event: .buildMenuOpened)
                     }
-                    toolbarPill(label: "SETTINGS", isActive: gameState.showSettings) {
-                        gameState.showSettings.toggle()
-                        if gameState.showSettings { gameState.isPaused = true }
-                    }
+                    .padding(.vertical, 7)
+                    .padding(.horizontal, 4)
+                    .frame(maxWidth: 104)
+                    .frame(height: compact ? 96 : 104)
+                    .panel(on ? HUD.gold : dim ? HUD.panel : HUD.panel2, radius: 14)
+                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HUD.gold, lineWidth: type == .beacon && ready ? 2 : 0))
+                    .offset(y: on ? -6 : 0)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .liquidGlass(in: Rectangle(), fallback: .ultraThinMaterial)
-                .overlay(alignment: .top) { Theme.border.frame(height: 1) }
-                .allowsHitTesting(true)
-            }
-
-            // Settings overlay
-            if gameState.showSettings {
-                SettingsView(gameState: gameState).allowsHitTesting(true)
-            }
-
-            // First-launch controls card (once per device, after the tutorial)
-            ControlsHintView(gameState: gameState)
-
-            // Tutorial overlay
-            if gameState.tutorialStep != nil {
-                TutorialView(gameState: gameState).allowsHitTesting(true)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Build \(type.displayName)")
+                .accessibilityIdentifier("card-\(type.rawValue)")
             }
         }
     }
 
-    private var gameLogView: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            ForEach(Array(gameState.gameLog.suffix(3).enumerated()), id: \.offset) { _, msg in
-                Text(msg)
-                    .font(.gastown(size: 11))
-                    .foregroundStyle(Theme.text1)
+    // MARK: cards over the game
+
+    private var winShowing: Bool { gameState.victoryShown && !gameState.victoryDismissed }
+
+    private var offer: [Perk]? { gameState.isMenuBackdrop ? nil : gameState.pendingPick }
+
+    private func pickCard(_ offer: [Perk], short: Bool) -> some View {
+        ZStack {
+            HUD.ink.opacity(0.55).ignoresSafeArea()
+            VStack(spacing: 10) {
+                if !short { Pixel(name: "beacon", height: 96) }   // a phone on its side has no room for it
+                Text("STAGE \(gameState.clockStage) IS UP")
+                    .font(.gastown(size: 26, weight: .bold))
+                    .foregroundStyle(HUD.gold)
+                Text("KEEP ONE UPGRADE")
+                    .font(.gastown(size: 13, weight: .bold))
+                    .foregroundStyle(HUD.soft)
+                ForEach(offer, id: \.self) { perk in
+                    Button {
+                        if gameState.takePick(perk) { AudioManager.shared.play(.join) }
+                    } label: {
+                        VStack(spacing: 3) {
+                            Text(perk.title).font(.gastown(size: 15, weight: .bold)).foregroundStyle(HUD.white)
+                            Text(perk.detail).font(.gastown(size: 12, weight: .bold)).foregroundStyle(HUD.soft)
+                        }
+                        .frame(width: 300, height: 56)
+                        .panel(HUD.panel2)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("pick-\(perk.rawValue)")
+                }
             }
+            .padding(20)
+            .panel(radius: 20)
+            .padding(16)
         }
-        .padding(8)
-        .frame(maxWidth: 280, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.radius).fill(.ultraThinMaterial))
-        .overlay(RoundedRectangle(cornerRadius: Theme.radius).stroke(Theme.border, lineWidth: 0.5))
     }
 
-    private func toolbarPill(label: String, isActive: Bool = false, action: @escaping () -> Void) -> some View {
+    private var pauseCard: some View {
+        ZStack {
+            HUD.ink.opacity(0.55).ignoresSafeArea()
+            VStack(spacing: 12) {
+                Text("PAUSED")
+                    .font(.gastown(size: 30, weight: .bold))
+                    .foregroundStyle(HUD.white)
+                cardButton("RESUME", fill: HUD.gold, ink: HUD.ink) { gameState.isPaused = false }
+                cardButton("SAVE", fill: HUD.panel2, ink: HUD.white) {
+                    NotificationCenter.default.post(name: .performSaveToSlot, object: nil, userInfo: ["slot": gameState.lastSaveSlot ?? 1])
+                }
+                cardButton("SETTINGS", fill: HUD.panel2, ink: HUD.white) { gameState.showSettings = true }
+            }
+            .padding(24)
+            .panel(radius: 20)
+        }
+    }
+
+    private var winCard: some View {
+        ZStack {
+            HUD.ink.opacity(0.55).ignoresSafeArea()
+            VStack(spacing: 10) {
+                Pixel(name: "beacon", height: 144)
+                Text("THE STEAM CLOCK STANDS")
+                    .font(.gastown(size: 26, weight: .bold))
+                    .foregroundStyle(HUD.gold)
+                    .multilineTextAlignment(.center)
+                Text("DAY \(gameState.currentTick / ColonySystem.ticksPerDay + 1)  ·  CREW OF \(gameState.colonists.count)  ·  \(gameState.bestLine)")
+                    .font(.gastown(size: 14, weight: .bold))
+                    .foregroundStyle(HUD.soft)
+                    .padding(.bottom, 8)
+                cardButton("KEEP PLAYING", fill: HUD.gold, ink: HUD.ink) {
+                    gameState.victoryDismissed = true
+                    gameState.isPaused = false
+                }
+            }
+            .padding(24)
+            .panel(radius: 20)
+            .padding(16)
+        }
+    }
+
+    private func cardButton(_ label: String, fill: Color, ink: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(.gastown(size: 11, weight: .bold))
-                .foregroundStyle(isActive ? .white : Theme.text2)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .frame(minHeight: 36)
-                .background(
-                    Capsule()
-                        .fill(isActive ? Theme.accent.opacity(0.35) : Theme.glass)
-                        .overlay(Capsule().stroke(isActive ? Theme.accent : Theme.border, lineWidth: 1))
-                )
+                .font(.gastown(size: 15, weight: .bold))
+                .foregroundStyle(ink)
+                .frame(width: 200, height: 46)
+                .panel(fill)
         }
         .buttonStyle(.plain)
-    }
-}
-
-
-/// One-time card that lists the controls after the tutorial ends (or is skipped).
-/// Shown once per device; "GOT IT" sets the flag. Matches docs/CONTROLS.md and the
-/// Settings list. Never shown during App Store screenshot runs (`-shot`).
-struct ControlsHintView: View {
-    @Bindable var gameState: GameState
-    @AppStorage("nyc-controls-hint-seen") private var seen = false
-
-    private static let isScreenshotRun = ProcessInfo.processInfo.arguments.contains { $0 == "-shot" || $0 == "-colony" }
-
-    private struct Row: Identifiable {
-        let key: String
-        let action: String
-        var id: String { key }
-    }
-
-    #if os(macOS)
-    private static let rows: [Row] = [
-        Row(key: "WASD / Arrows", action: "Pan camera"),
-        Row(key: "Scroll",        action: "Zoom in and out"),
-        Row(key: "Click",         action: "Select, place or demolish"),
-        Row(key: "B",             action: "Build menu"),
-        Row(key: "1-4",           action: "Pick a building"),
-        Row(key: "X",             action: "Demolish mode"),
-        Row(key: "Space",         action: "Pause or resume"),
-        Row(key: "Esc",           action: "Cancel, or open Settings"),
-    ]
-    #else
-    private static let rows: [Row] = [
-        Row(key: "Drag",          action: "Pan camera"),
-        Row(key: "Pinch",         action: "Zoom in and out"),
-        Row(key: "Tap",           action: "Select or place"),
-        Row(key: "Tap, then tile", action: "Move selected colonist"),
-    ]
-    #endif
-
-    private var visible: Bool {
-        !seen && gameState.tutorialStep == nil && !gameState.showSettings && !Self.isScreenshotRun
-    }
-
-    var body: some View {
-        if visible {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("CONTROLS")
-                    .font(.gastown(size: 11, weight: .bold))
-                    .foregroundStyle(Theme.yellow)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(Self.rows) { row in
-                        HStack(spacing: 0) {
-                            Text(row.key)
-                                .font(.gastown(size: 11, weight: .bold))
-                                .foregroundStyle(Theme.accent)
-                                .frame(width: 150, alignment: .leading)
-                            Text(row.action)
-                                .font(.gastown(size: 11))
-                                .foregroundStyle(Theme.text2)
-                        }
-                    }
-                }
-
-                HStack {
-                    Text("Full list in SETTINGS")
-                        .font(.gastown(size: 10))
-                        .foregroundStyle(Theme.text3)
-                    Spacer()
-                    GlassButton(label: "GOT IT", isPrimary: true) { seen = true }
-                }
-                .padding(.top, 4)
-            }
-            .padding(16)
-            .frame(width: 360)
-            .liquidGlass(in: RoundedRectangle(cornerRadius: Theme.radiusLg), fallback: .ultraThinMaterial)
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusLg).stroke(Theme.border, lineWidth: 1))
-            .padding(.bottom, 110)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        }
     }
 }

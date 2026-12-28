@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.3.0 (2026-12-28)
+
+Someone wants your stuff.
+
+- **Thieves.** From day two they walk up to a building, grab a share of your biggest supply and run. Tap one to send the nearest free hand after them. Anyone of yours standing next to a thief scares them off too.
+- **Guard Dog.** A new building, 20 materials. It chases off thieves within five tiles, and shows its reach when you pick it.
+- **Pinch zoom** on iPhone, iPad and the web was backwards. Fingers apart now zooms in, and dragging keeps the street under your finger at any zoom.
+- **The help line** on the web no longer slides from side to side.
+
+## 2.2.0 (2026-12-27)
+
+A lot easier to play, with real choices to make.
+
+- **The Steam Clock rises in three stages,** and you see it grow.
+- **Upgrades.** The first two stages each let you keep one of three.
+- **Drill bonus.** A drill touching a generator digs 50% more.
+- **A best to beat.** The win screen shows your fewest days.
+- An original soundtrack (day and night) and sound effects, with Music and Sound effects switches.
+- The crew who start together wear four different coats.
+- **One tap sends the crew.** Tap a supply pile and everyone who is free walks over and works it. If everyone is busy, the nearest one comes. You can still tap one person first to send only them.
+- **Build cards.** The four buildings sit at the bottom of the screen all the time. Tap a card, then the street. The building lands on the nearest spot that fits, and a drill lands beside the nearest pile. A dim card says what it still needs.
+- **Crews you can count.** People standing on one square fan out around it, so four no longer look like one and the pile under them stays in sight.
+- **Remove.** Tap a building of yours to see what it does and remove it. Demolish mode and the B key are gone.
+- **A goal you can see.** A bar across the top shows how close the Steam Clock is.
+- **FREE.** A yellow chip counts the people waiting for an order and jumps to one. They also carry a yellow mark over their heads.
+- **One line of help.** The ten-step tutorial is now a single line that changes after your first order and your first two buildings.
+- **A sure start.** Every new colony has a pile of bricks and a crate of food within a few steps.
+- **New art.** Every sprite is redrawn: a brighter night, cobbled streets, coloured blocks with lit windows, street lamps, a crew of four looks in toques, and a bronze Steam Clock.
+- **Native fixes.** People now walk smoothly instead of jumping a tile at a time, and new recruits show up on the map.
+- **Site.** The game fills the first screen of gastown.jaybulb.com, with a new trailer and a let's play under it. `scripts/film.sh` records both from the web game.
+- **Docs.** [RULES.md](RULES.md) is how to play, on one page.
+
 ## Unreleased (2026-10-21)
 
 Still version 1.1.0. No version bump yet.

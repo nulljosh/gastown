@@ -12,6 +12,8 @@ import Foundation
     pathfinder.buildGraph(grid: world.grid)
     let jobs = JobSystem()
     let (time, colony, res, builds) = (TimeSystem(), ColonySystem(), ResourceSystem(), BuildSystem())
+    let thieves = ThiefSystem()
+    var visits = 0
 
     // Same four starters and spawn rule as a fresh GameScene.
     let center = WorldGenerator.gridSize / 2
@@ -29,6 +31,7 @@ import Foundation
         colony.machineTick(gameState: gs)
         jobs.tick(gameState: gs)
         res.tick(gameState: gs, tileMap: tileMap)
+        for case .spawn in thieves.tick(gs, jobs: jobs, pathfinder: pathfinder) { visits += 1 }
         colony.recruitTick(gameState: gs)
         bot.tick(gs, jobs: jobs, pathfinder: pathfinder,
                  canPlace: { builds.canPlace(type: $0, col: $1, row: $2, tileMap: tileMap, gameState: gs) },
@@ -40,7 +43,7 @@ import Foundation
                          gs.buildings.filter { $0.type == .shelter }.count, gs.buildings.filter { $0.type == .drill }.count,
                          gs.buildings.filter { $0.type == .generator }.count))
         }
-        if ColonySystem.isVictory(gs) { print("VICTORY on day \(day)"); return 0 }
+        if ColonySystem.isVictory(gs) { print("VICTORY on day \(day), after \(visits) thieves"); return 0 }
     }
     print("FAILED: no win by day \(maxDays)")
     return 1

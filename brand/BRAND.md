@@ -28,7 +28,7 @@ The accent is for actions, links and the icon. Never brown, beige, purple or tea
 Gastown Sans everywhere (Inter, renamed, built by `scripts/gen_font.py`), falling back to the system font. Scale 34/41 bold, 22/28, 17/24, 15/20, 13/18.
 
 ## Sprites
-Pixel art from `scripts/gen_sprites.py`: one palette, noir night with clay and cream, ink outlines, chamfered corners, soft shadows. Clay lives in the sprites; the brand colour is blue. The landing halftones come from the same sprites (`scripts/gen_landing_art.py`).
+Pixel art from `scripts/gen_sprites.py`: one palette, a bright navy night with warm lamps, ink outlines, four block colours. Clay lives in the sprites; the brand colour is blue. The landing halftones come from the same sprites (`scripts/gen_landing_art.py`).
 
 ## Space and shape
 - Space on the 8 point grid: 4, 8, 12, 16, 24, 32, 48. Side margin 20. Reading column 680.

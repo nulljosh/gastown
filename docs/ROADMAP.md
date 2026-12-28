@@ -9,7 +9,7 @@
 The gather-fix build (commit `49b474a`, 2026-09-09) fixed a critical bug: colonists could never
 actually gather resources (job flipped back to idle before ResourceSystem could harvest), so
 materials/cash were hard-capped at the starting stock. Fixed in both Swift (`JobSystem.swift`)
-and web (`web/js/systems.js`); web is already deployed live at nyc.jaybulb.com. iOS 1.0.1
+and web (`web/js/systems.js`); web is already deployed live at gastown.jaybulb.com. iOS 1.0.1
 with icon alpha removed (ITMS-90717) received App Store approval and is now live at
 https://apps.apple.com/app/id6782618198. App Store link added to README, landing page, and wiki.
 
@@ -79,10 +79,7 @@ So the original root-`CLAUDE.md` claim of "3 ASC-web-UI-only items" was **right*
 
 Two of those three are now fixed **via CLI, no dashboard needed** (also disproving "ASC-web-UI-only"):
 
-**Deploy gotcha (older note, check first):** `web/.vercel` is a stale leftover. The domain used to be a CNAME to `nyc-bum.pages.dev`, **Cloudflare Pages, not Vercel**. `wrangler.toml` now routes `nyc.jaybulb.com` to `dist/` as a Worker, so confirm the live path before you use the command below. Deploying with `vercel --prod` succeeds and changes nothing live. Correct command:
-```
-cd web && npx wrangler pages deploy . --project-name nyc --commit-dirty=true
-```
+**Deploy:** `sh scripts/build-site.sh && wrangler deploy` (Worker `nyc`, serves gastown.jaybulb.com).
 Cloudflare edge cache can serve the old page for a minute or two afterward; the `CLOUDFLARE_DNS_TOKEN` lacks cache-purge permission, so just wait it out.
 
 Availability confirmed fine (175/175 territories, free price schedule), the "dashboard-only dead end" belief was a CLI paging bug (fetch territories with `--limit 200`).

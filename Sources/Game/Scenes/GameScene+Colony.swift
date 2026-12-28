@@ -19,8 +19,23 @@ extension GameScene {
                 gameState.selectedBuildingType = .drill; placeBuilding(col: n.col + dc, row: n.row + dr); break
             }
         }
-        if beacon { near(.beacon) }
+        if beacon {
+            near(.beacon)
+            if let i = gameState.buildings.firstIndex(where: { $0.type == .beacon }) { gameState.buildings[i].stage = 3 }
+        }
         gameState.selectedBuildingType = nil
+        if ProcessInfo.processInfo.arguments.contains("-thief") {   // one on the way, one running off with it
+            for (dc, dr, loot) in [(1, -6, nil), (2, -9, ThiefModel.Loot(type: .materials, amount: 10))] as [(Int, Int, ThiefModel.Loot?)] {
+                let col = home.0 + dc, row = home.1 + dr
+                guard let step = [(1, 0), (-1, 0), (0, 1), (0, -1)].map({ (col + $0.0, row + $0.1) }).first(where: { pathfinder.isWalkable(col: $0.0, row: $0.1) }) else { continue }
+                var thief = ThiefModel(col: col, row: row, homeCol: col, homeRow: row, loot: loot)
+                for i in 0..<2000 {   // pacing, so a picture catches them
+                    thief.pathCols.append(i % 2 == 0 ? step.0 : col)
+                    thief.pathRows.append(i % 2 == 0 ? step.1 : row)
+                }
+                gameState.thieves.append(thief)
+            }
+        }
         if let ore = ores.first { for c in gameState.colonists { jobSystem.commandGather(colonistId: c.id, node: ore, gameState: gameState, pathfinder: pathfinder) } }
     }
 }

@@ -16,6 +16,7 @@ export function saveGame(slot, state, grid) {
             selectedColonistIds: undefined,
         })),
         buildings: state.buildings,
+        perks: state.perks,
         resourceNodes: state.resourceNodes,
         resources: state.resources,
         currentTick: state.currentTick,

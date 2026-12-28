@@ -7,21 +7,29 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		001ED9DB30E16202A0B6EC70 /* food.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0BE156BC7FCCF83D032C073E /* food.mp3 */; };
+		057A429D7DEC26653EE388B6 /* music_day.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 34C8472B3DADD57B73BF5487 /* music_day.mp3 */; };
 		0652895A79BBB16E9C091139 /* JobSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EBDA10692A590F8331E3407 /* JobSystem.swift */; };
+		06AC86E24CEFBCA38033DC52 /* join.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7859D1691D639017E5B78BD6 /* join.mp3 */; };
+		06AF66523946E3EAC883F70E /* deny.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 536AF5A9F0D1FCD0464190CF /* deny.mp3 */; };
+		07EDB61B17D01D2BD6E062EB /* order.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 4308F8FC2827F0C732661E26 /* order.mp3 */; };
 		0971965147880DAD13836DF6 /* ResourceSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2D3340B5B150195F45CBCA /* ResourceSystem.swift */; };
 		0C2B4F439A48AFE17B5F447E /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C272C34E1C4AD322BCC7B4 /* Theme.swift */; };
 		0E81B27FC981A23D3B8D7CAC /* TimeSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = C880AFC71614E9D1601843E4 /* TimeSystem.swift */; };
 		0F7660BAC77610758E07A1DD /* GastownSans-Semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8A7F5B1029625C2D2063FA0E /* GastownSans-Semibold.ttf */; };
+		1101156E3E1F14FC87B0DCAF /* Thief.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2065F674244C9E9B378089AD /* Thief.swift */; };
 		1360430A0557714152449746 /* GastownPro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB4E66958831CB1FD77A8A8 /* GastownPro.swift */; };
 		146DA4402A827C0F8DA3511B /* ColonySystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B88711443489637B13156F /* ColonySystem.swift */; };
 		1A9EF67FE2C44ADD3DB4BE58 /* Gastown.entitlements in Resources */ = {isa = PBXBuildFile; fileRef = 6CCFEA9DE35B6FB6463B59E1 /* Gastown.entitlements */; };
-		1BC055DA69170852F02DC580 /* BuildMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8EF4DE4A8B0D6BB69FA68EC /* BuildMenu.swift */; };
+		1BEEA73769C93B7C17C50DC6 /* music_day.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 34C8472B3DADD57B73BF5487 /* music_day.mp3 */; };
 		1E2CB60CE69FA684C03737DE /* SimTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24565DEBAFFBCC7E2DC4B3C /* SimTests.swift */; };
 		20D07732E2CAB3EEE5055A11 /* CameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A97AF2600E9F1A7B9DBB277C /* CameraController.swift */; };
 		2608D965033B4B95D00A2EC2 /* BuildSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E129B2D6398CE58ADDF865 /* BuildSystem.swift */; };
+		281A4942FF0F8B6A2185570A /* ThiefModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF563EFBE93FA4EB612A54A5 /* ThiefModel.swift */; };
 		2CD0A45F70255790B32A3C96 /* WorldGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFE42912AC6179097A61DCC1 /* WorldGenerator.swift */; };
 		2FD3FC28596437A15D651476 /* Gastown.entitlements in Resources */ = {isa = PBXBuildFile; fileRef = 6CCFEA9DE35B6FB6463B59E1 /* Gastown.entitlements */; };
 		30E67D2E096262FE0D2DA9C9 /* InputHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2766244A93F1D3BE40884A89 /* InputHandler.swift */; };
+		3160484E4269AF7293B4BAED /* place.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E19B72FE331A1D6A625AB3A3 /* place.mp3 */; };
 		32D25F2DCEE84C0C6B6D61A1 /* Info-iOS.plist in Resources */ = {isa = PBXBuildFile; fileRef = F5B9288C3694A662FDD66A50 /* Info-iOS.plist */; };
 		395AFC0E6F6F17FC467C7559 /* GastownSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 22B5E54D0D95492FDB09C1E5 /* GastownSans-Regular.ttf */; };
 		3BC9C8DAE0A5BC1F3090D8F0 /* SaveManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF68D0CA2810A8EEC8A2155F /* SaveManager.swift */; };
@@ -37,24 +45,28 @@
 		525CD80883CDAFB173EB22B4 /* AppPro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F36878462A4F431FD33146A /* AppPro.swift */; };
 		5363CA27C15C05CCD54985C3 /* Resource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38DD25A5158A3C46C85C7579 /* Resource.swift */; };
 		53F84E162AFB42CC5DC57F43 /* GameScene+Backdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E61D493FBB9827F429E8C42 /* GameScene+Backdrop.swift */; };
-		5B32BBFDA9E599893FE331A1 /* ColonistPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D1C9C81E3F83DAF0F2FB2FF /* ColonistPanel.swift */; };
 		5F931A7E2EDC45E53C37DF17 /* GameScene+Colony.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100E2A2EC4A108607864755B /* GameScene+Colony.swift */; };
 		60627C8924A729EFD4B8BF96 /* GastownSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8698AE57078F234D85B200DD /* GastownSans-Medium.ttf */; };
 		608A66AB61D3EF5DAFE88228 /* Resource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38DD25A5158A3C46C85C7579 /* Resource.swift */; };
+		61880D060C097B6E7DB909C5 /* win.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 140001EFE1B36D492016EAD4 /* win.mp3 */; };
 		6428A438356CA35B26C5675D /* ColonistModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7029DB69EB0292F154F8747 /* ColonistModel.swift */; };
 		64781853811FA6F59CE592C3 /* View+Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E8CF50A959E0C9EC78D231 /* View+Glass.swift */; };
 		65BD19E17F62D707DF5D32BC /* HUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4850B9B0FAF7F29155D9E3EF /* HUDView.swift */; };
 		66DF13B9BD6A244C52D908F5 /* BuildSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E129B2D6398CE58ADDF865 /* BuildSystem.swift */; };
+		684319DB9397936E954DCB57 /* join.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7859D1691D639017E5B78BD6 /* join.mp3 */; };
 		6A4BC90C1E918461F56BBFC3 /* TileMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A0B033D441DC28CA80F079C /* TileMap.swift */; };
-		6CE1859D66FF1AC0D78426E5 /* ColonistPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D1C9C81E3F83DAF0F2FB2FF /* ColonistPanel.swift */; };
+		6BE27E609F7803A12EED8D6D /* Thief.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2065F674244C9E9B378089AD /* Thief.swift */; };
 		7169AF97B15F13848377ADFA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 91FE93FD9B8B955069B139DE /* Assets.xcassets */; };
+		741C0760FA58F7E95806B42B /* ThiefSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82F2493A03E7699E3CA18792 /* ThiefSystem.swift */; };
 		7840D0329EA69878E93A1113 /* MenuScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3B73EDF4221F3E99C34757 /* MenuScene.swift */; };
-		80E9AEECEC3CAD5D3A00E88D /* ResourceBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50A15F64D3961AD4789DDCC /* ResourceBar.swift */; };
+		7C856C6BD2BBE678CB9CC5C5 /* music_night.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6BCF784113CE934C57389B02 /* music_night.mp3 */; };
+		7EB0627CE24CF6CB708A7243 /* tap.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0DE52E0B204E251D73AE681C /* tap.mp3 */; };
 		8101D87B8F318B1D302850D7 /* ColonistModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7029DB69EB0292F154F8747 /* ColonistModel.swift */; };
 		8335E03F7F79D42171AD93DD /* TileType.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C1CEE4B21F7BD2C1F6B5DF /* TileType.swift */; };
 		83F70857144870676730B933 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = A06A2ABA316373F22D0721C1 /* OFL.txt */; };
 		8450A96E0A85356F1C373E33 /* GastownSans-Semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8A7F5B1029625C2D2063FA0E /* GastownSans-Semibold.ttf */; };
 		8544AB8E2958A87221675CFA /* Gastown.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 07B4186D3FA334201AD83A90 /* Gastown.storekit */; };
+		85F245ED6F1E9C732E5CC96E /* ThiefModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF563EFBE93FA4EB612A54A5 /* ThiefModel.swift */; };
 		8894A506AD41B54FFB9B52B5 /* GastownSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F885AC324822DC1F93EA974D /* GastownSans-Bold.ttf */; };
 		8984EFD715E8CE9F0421BB62 /* ResourceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBE3D47EF66E7F55859F0F73 /* ResourceModel.swift */; };
 		8A424202971223177EE55D81 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D5DA8035E51256884B81F2C /* GameScene.swift */; };
@@ -65,41 +77,49 @@
 		8D60A40056CF70264F8802C2 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = A06A2ABA316373F22D0721C1 /* OFL.txt */; };
 		8EC3EA75FACFD8E0027486F6 /* InputHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2766244A93F1D3BE40884A89 /* InputHandler.swift */; };
 		8F9C7B7F7177FB23E1C407FE /* GastownSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8698AE57078F234D85B200DD /* GastownSans-Medium.ttf */; };
-		967863A5A792EF98F17EF503 /* TutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB3A655A5590D550B1E8BB9 /* TutorialView.swift */; };
 		9733903A4D08FDAC81DC96E6 /* Pathfinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2593A374AED4A93B44851471 /* Pathfinder.swift */; };
+		99D5EF1CFC6BF4DBDEA8F17A /* remove.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = AA0863F2C1B4091761BCC032 /* remove.mp3 */; };
 		9CC6BE7C3C01FB9B50E8E95C /* Building.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25809AB768133CC115A1F400 /* Building.swift */; };
 		9D5EFDDD9FC9B1C03822543E /* AppPro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F36878462A4F431FD33146A /* AppPro.swift */; };
 		9F9FEE70363FDA900BEA0266 /* ResourceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBE3D47EF66E7F55859F0F73 /* ResourceModel.swift */; };
 		A04F606E3DFAE34390E73096 /* Colonist.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0CAFFD76DAFDE2273D1B623 /* Colonist.swift */; };
+		A2842A7BD1948516A6F5D454 /* ThiefSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82F2493A03E7699E3CA18792 /* ThiefSystem.swift */; };
 		A48BFF592BE050F6384C0BDA /* GameState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB5B500235295D5BA186E6FB /* GameState.swift */; };
-		A4FED9EDDD0691BEAAE75934 /* ResourceBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50A15F64D3961AD4789DDCC /* ResourceBar.swift */; };
+		A6ADDD2701845E10A0A8541C /* deny.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 536AF5A9F0D1FCD0464190CF /* deny.mp3 */; };
+		AB3CC10EC052F8979BF8F832 /* order.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 4308F8FC2827F0C732661E26 /* order.mp3 */; };
 		ADD076DC4CC63CE5C4108A3A /* Pathfinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2593A374AED4A93B44851471 /* Pathfinder.swift */; };
 		AE44F9E760AAE65D0BF9A0CD /* GastownApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BF98924F03F836B86718A0B /* GastownApp.swift */; };
+		AE59CB82DA1DD5658EE1A80A /* brick.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 95978EFD20375D1EA687DFAA /* brick.mp3 */; };
 		B06214A156ADC64B88C7064E /* GastownSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 22B5E54D0D95492FDB09C1E5 /* GastownSans-Regular.ttf */; };
 		B069AD06858581F941CC1852 /* WorldGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFE42912AC6179097A61DCC1 /* WorldGenerator.swift */; };
+		B55B92F023E44E194E61C556 /* food.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0BE156BC7FCCF83D032C073E /* food.mp3 */; };
 		B5CBFB27807FD14110CEC220 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE41D6B7C2B09963D7E88AD1 /* SettingsView.swift */; };
 		B91444E797391C0AEDC9DD63 /* MiniMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9881010EA2A3FAF0B8785A15 /* MiniMap.swift */; };
 		B99DB61AEFD6C107BEBA71B0 /* BuildingModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D573F7E1E07C70E39BA1F892 /* BuildingModel.swift */; };
 		BA3AF5BBE092BAF2F1357E31 /* Building.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25809AB768133CC115A1F400 /* Building.swift */; };
 		BCD90E270ADBFF5C157B7107 /* ResourceSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2D3340B5B150195F45CBCA /* ResourceSystem.swift */; };
 		BE7EDC720226519D2428E4BC /* SaveManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF68D0CA2810A8EEC8A2155F /* SaveManager.swift */; };
+		C47F8761EB2E7F0C35A03200 /* brick.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 95978EFD20375D1EA687DFAA /* brick.mp3 */; };
 		C4A541A026F85553D8ED513D /* GameScene+Colony.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100E2A2EC4A108607864755B /* GameScene+Colony.swift */; };
 		C535AF5E892A6C6A9304AAD5 /* Gastown.icon in Resources */ = {isa = PBXBuildFile; fileRef = 293F8A3D60190DD3BE192C58 /* Gastown.icon */; };
 		C626FEDAA663521F63E6BA1F /* GastownPro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB4E66958831CB1FD77A8A8 /* GastownPro.swift */; };
 		C94F3BA68CE1DA8EEDC41A96 /* GastownSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F885AC324822DC1F93EA974D /* GastownSans-Bold.ttf */; };
+		CBA2F23BBC4BC5C84C7C3E24 /* place.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E19B72FE331A1D6A625AB3A3 /* place.mp3 */; };
 		CD43EC5D5082A0FD31C7AEFC /* TileMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A0B033D441DC28CA80F079C /* TileMap.swift */; };
 		CEE5B3AFFD401D80D0820FD9 /* Gastown.icon in Resources */ = {isa = PBXBuildFile; fileRef = 293F8A3D60190DD3BE192C58 /* Gastown.icon */; };
-		CEF12C9172BD5B01643D5754 /* BuildMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8EF4DE4A8B0D6BB69FA68EC /* BuildMenu.swift */; };
 		D249A0B8E26FC278059990B7 /* Colonist.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0CAFFD76DAFDE2273D1B623 /* Colonist.swift */; };
+		D3ABE1B9DD19453E57193330 /* remove.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = AA0863F2C1B4091761BCC032 /* remove.mp3 */; };
 		D3DF7B91369123997CDA46B3 /* MenuScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3B73EDF4221F3E99C34757 /* MenuScene.swift */; };
 		D501023A92959DDB3EAB0564 /* GameState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB5B500235295D5BA186E6FB /* GameState.swift */; };
+		D771662D78B0EA4421875812 /* tap.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0DE52E0B204E251D73AE681C /* tap.mp3 */; };
 		D7EA96A33867DD0F07DDFABA /* PaywallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 039E6BA1B018A1A48074A2CD /* PaywallTests.swift */; };
-		DB68BE12534D1A71DBA9D15A /* TutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB3A655A5590D550B1E8BB9 /* TutorialView.swift */; };
 		DE7B8BED12723755B46520DB /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE41D6B7C2B09963D7E88AD1 /* SettingsView.swift */; };
 		E1D8E610FF96C948C992C3EC /* ColonySystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B88711443489637B13156F /* ColonySystem.swift */; };
 		E1F66A73D769CD4E03B01879 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C272C34E1C4AD322BCC7B4 /* Theme.swift */; };
+		E72F811C165613705D10F5EE /* win.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 140001EFE1B36D492016EAD4 /* win.mp3 */; };
 		EF0592E228082728808DEDD5 /* AudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F806BE3FF4BE649636B19464 /* AudioManager.swift */; };
 		FD8E1B2105CDA6D58433183F /* CameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A97AF2600E9F1A7B9DBB277C /* CameraController.swift */; };
+		FF5D36C53D52968F8E47C1EA /* music_night.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6BCF784113CE934C57389B02 /* music_night.mp3 */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -124,44 +144,54 @@
 		039E6BA1B018A1A48074A2CD /* PaywallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallTests.swift; sourceTree = "<group>"; };
 		07B4186D3FA334201AD83A90 /* Gastown.storekit */ = {isa = PBXFileReference; path = Gastown.storekit; sourceTree = "<group>"; };
 		0B3B73EDF4221F3E99C34757 /* MenuScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuScene.swift; sourceTree = "<group>"; };
+		0BE156BC7FCCF83D032C073E /* food.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = food.mp3; sourceTree = "<group>"; };
+		0DE52E0B204E251D73AE681C /* tap.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = tap.mp3; sourceTree = "<group>"; };
 		0EBDA10692A590F8331E3407 /* JobSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobSystem.swift; sourceTree = "<group>"; };
 		0F36878462A4F431FD33146A /* AppPro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPro.swift; sourceTree = "<group>"; };
 		100E2A2EC4A108607864755B /* GameScene+Colony.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameScene+Colony.swift"; sourceTree = "<group>"; };
+		140001EFE1B36D492016EAD4 /* win.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = win.mp3; sourceTree = "<group>"; };
+		2065F674244C9E9B378089AD /* Thief.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Thief.swift; sourceTree = "<group>"; };
 		22B5E54D0D95492FDB09C1E5 /* GastownSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GastownSans-Regular.ttf"; sourceTree = "<group>"; };
 		25809AB768133CC115A1F400 /* Building.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Building.swift; sourceTree = "<group>"; };
 		2593A374AED4A93B44851471 /* Pathfinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pathfinder.swift; sourceTree = "<group>"; };
 		2766244A93F1D3BE40884A89 /* InputHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputHandler.swift; sourceTree = "<group>"; };
 		293F8A3D60190DD3BE192C58 /* Gastown.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = Gastown.icon; sourceTree = "<group>"; };
 		2D5DA8035E51256884B81F2C /* GameScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameScene.swift; sourceTree = "<group>"; };
+		34C8472B3DADD57B73BF5487 /* music_day.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = music_day.mp3; sourceTree = "<group>"; };
 		38DD25A5158A3C46C85C7579 /* Resource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Resource.swift; sourceTree = "<group>"; };
 		3A0B033D441DC28CA80F079C /* TileMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileMap.swift; sourceTree = "<group>"; };
 		3BF98924F03F836B86718A0B /* GastownApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastownApp.swift; sourceTree = "<group>"; };
-		3D1C9C81E3F83DAF0F2FB2FF /* ColonistPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColonistPanel.swift; sourceTree = "<group>"; };
 		3DB4E66958831CB1FD77A8A8 /* GastownPro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastownPro.swift; sourceTree = "<group>"; };
 		3E2D3340B5B150195F45CBCA /* ResourceSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceSystem.swift; sourceTree = "<group>"; };
+		4308F8FC2827F0C732661E26 /* order.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = order.mp3; sourceTree = "<group>"; };
 		4850B9B0FAF7F29155D9E3EF /* HUDView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HUDView.swift; sourceTree = "<group>"; };
+		536AF5A9F0D1FCD0464190CF /* deny.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = deny.mp3; sourceTree = "<group>"; };
 		5E61D493FBB9827F429E8C42 /* GameScene+Backdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameScene+Backdrop.swift"; sourceTree = "<group>"; };
+		6BCF784113CE934C57389B02 /* music_night.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = music_night.mp3; sourceTree = "<group>"; };
 		6CCFEA9DE35B6FB6463B59E1 /* Gastown.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Gastown.entitlements; sourceTree = "<group>"; };
+		7859D1691D639017E5B78BD6 /* join.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = join.mp3; sourceTree = "<group>"; };
+		82F2493A03E7699E3CA18792 /* ThiefSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThiefSystem.swift; sourceTree = "<group>"; };
 		8698AE57078F234D85B200DD /* GastownSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GastownSans-Medium.ttf"; sourceTree = "<group>"; };
 		8A7F5B1029625C2D2063FA0E /* GastownSans-Semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GastownSans-Semibold.ttf"; sourceTree = "<group>"; };
-		8FB3A655A5590D550B1E8BB9 /* TutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialView.swift; sourceTree = "<group>"; };
 		91FE93FD9B8B955069B139DE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		95978EFD20375D1EA687DFAA /* brick.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = brick.mp3; sourceTree = "<group>"; };
 		9881010EA2A3FAF0B8785A15 /* MiniMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniMap.swift; sourceTree = "<group>"; };
 		98C272C34E1C4AD322BCC7B4 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A06A2ABA316373F22D0721C1 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		A0C79600C2ED9D05D55CB42A /* Gastown.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gastown.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A97AF2600E9F1A7B9DBB277C /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
+		AA0863F2C1B4091761BCC032 /* remove.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = remove.mp3; sourceTree = "<group>"; };
 		AFE42912AC6179097A61DCC1 /* WorldGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldGenerator.swift; sourceTree = "<group>"; };
 		B0CAFFD76DAFDE2273D1B623 /* Colonist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Colonist.swift; sourceTree = "<group>"; };
-		B8EF4DE4A8B0D6BB69FA68EC /* BuildMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildMenu.swift; sourceTree = "<group>"; };
-		C50A15F64D3961AD4789DDCC /* ResourceBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceBar.swift; sourceTree = "<group>"; };
 		C880AFC71614E9D1601843E4 /* TimeSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeSystem.swift; sourceTree = "<group>"; };
 		CB5B500235295D5BA186E6FB /* GameState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameState.swift; sourceTree = "<group>"; };
+		CF563EFBE93FA4EB612A54A5 /* ThiefModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThiefModel.swift; sourceTree = "<group>"; };
 		CF68D0CA2810A8EEC8A2155F /* SaveManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveManager.swift; sourceTree = "<group>"; };
 		D08606A90EE39FF54091B9C4 /* GastownUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GastownUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D2B88711443489637B13156F /* ColonySystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColonySystem.swift; sourceTree = "<group>"; };
 		D573F7E1E07C70E39BA1F892 /* BuildingModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildingModel.swift; sourceTree = "<group>"; };
 		D8E129B2D6398CE58ADDF865 /* BuildSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildSystem.swift; sourceTree = "<group>"; };
+		E19B72FE331A1D6A625AB3A3 /* place.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = place.mp3; sourceTree = "<group>"; };
 		E33F136310C61CDFD7A7AC26 /* SimTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SimTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5E8CF50A959E0C9EC78D231 /* View+Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+Glass.swift"; sourceTree = "<group>"; };
 		E7029DB69EB0292F154F8747 /* ColonistModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColonistModel.swift; sourceTree = "<group>"; };
@@ -203,6 +233,25 @@
 			path = World;
 			sourceTree = "<group>";
 		};
+		240AB5CFF912C8BB1E12E961 /* audio */ = {
+			isa = PBXGroup;
+			children = (
+				95978EFD20375D1EA687DFAA /* brick.mp3 */,
+				536AF5A9F0D1FCD0464190CF /* deny.mp3 */,
+				0BE156BC7FCCF83D032C073E /* food.mp3 */,
+				7859D1691D639017E5B78BD6 /* join.mp3 */,
+				34C8472B3DADD57B73BF5487 /* music_day.mp3 */,
+				6BCF784113CE934C57389B02 /* music_night.mp3 */,
+				4308F8FC2827F0C732661E26 /* order.mp3 */,
+				E19B72FE331A1D6A625AB3A3 /* place.mp3 */,
+				AA0863F2C1B4091761BCC032 /* remove.mp3 */,
+				0DE52E0B204E251D73AE681C /* tap.mp3 */,
+				140001EFE1B36D492016EAD4 /* win.mp3 */,
+			);
+			name = audio;
+			path = web/audio;
+			sourceTree = "<group>";
+		};
 		33B85CEAE711939CF61B4C23 /* Scenes */ = {
 			isa = PBXGroup;
 			children = (
@@ -222,6 +271,7 @@
 				CB5B500235295D5BA186E6FB /* GameState.swift */,
 				EBE3D47EF66E7F55859F0F73 /* ResourceModel.swift */,
 				CF68D0CA2810A8EEC8A2155F /* SaveManager.swift */,
+				CF563EFBE93FA4EB612A54A5 /* ThiefModel.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -253,15 +303,11 @@
 			isa = PBXGroup;
 			children = (
 				0F36878462A4F431FD33146A /* AppPro.swift */,
-				B8EF4DE4A8B0D6BB69FA68EC /* BuildMenu.swift */,
-				3D1C9C81E3F83DAF0F2FB2FF /* ColonistPanel.swift */,
 				3DB4E66958831CB1FD77A8A8 /* GastownPro.swift */,
 				4850B9B0FAF7F29155D9E3EF /* HUDView.swift */,
 				9881010EA2A3FAF0B8785A15 /* MiniMap.swift */,
-				C50A15F64D3961AD4789DDCC /* ResourceBar.swift */,
 				FE41D6B7C2B09963D7E88AD1 /* SettingsView.swift */,
 				98C272C34E1C4AD322BCC7B4 /* Theme.swift */,
-				8FB3A655A5590D550B1E8BB9 /* TutorialView.swift */,
 				E5E8CF50A959E0C9EC78D231 /* View+Glass.swift */,
 			);
 			path = HUD;
@@ -273,6 +319,7 @@
 				25809AB768133CC115A1F400 /* Building.swift */,
 				B0CAFFD76DAFDE2273D1B623 /* Colonist.swift */,
 				38DD25A5158A3C46C85C7579 /* Resource.swift */,
+				2065F674244C9E9B378089AD /* Thief.swift */,
 			);
 			path = Entities;
 			sourceTree = "<group>";
@@ -294,6 +341,7 @@
 				0EBDA10692A590F8331E3407 /* JobSystem.swift */,
 				2593A374AED4A93B44851471 /* Pathfinder.swift */,
 				3E2D3340B5B150195F45CBCA /* ResourceSystem.swift */,
+				82F2493A03E7699E3CA18792 /* ThiefSystem.swift */,
 				C880AFC71614E9D1601843E4 /* TimeSystem.swift */,
 			);
 			path = Systems;
@@ -327,6 +375,7 @@
 			children = (
 				293F8A3D60190DD3BE192C58 /* Gastown.icon */,
 				11CED08AF83B3FDFEE85DEE0 /* AppiOS */,
+				240AB5CFF912C8BB1E12E961 /* audio */,
 				4FE1B77E1BC4BDB6DA711707 /* Resources */,
 				9307C6CDE48001C06F75725F /* Sources */,
 				0B0606F88EFD6CD68DF3CD98 /* Tests */,
@@ -516,6 +565,17 @@
 				8450A96E0A85356F1C373E33 /* GastownSans-Semibold.ttf in Resources */,
 				32D25F2DCEE84C0C6B6D61A1 /* Info-iOS.plist in Resources */,
 				83F70857144870676730B933 /* OFL.txt in Resources */,
+				AE59CB82DA1DD5658EE1A80A /* brick.mp3 in Resources */,
+				06AF66523946E3EAC883F70E /* deny.mp3 in Resources */,
+				B55B92F023E44E194E61C556 /* food.mp3 in Resources */,
+				06AC86E24CEFBCA38033DC52 /* join.mp3 in Resources */,
+				1BEEA73769C93B7C17C50DC6 /* music_day.mp3 in Resources */,
+				FF5D36C53D52968F8E47C1EA /* music_night.mp3 in Resources */,
+				07EDB61B17D01D2BD6E062EB /* order.mp3 in Resources */,
+				CBA2F23BBC4BC5C84C7C3E24 /* place.mp3 in Resources */,
+				99D5EF1CFC6BF4DBDEA8F17A /* remove.mp3 in Resources */,
+				7EB0627CE24CF6CB708A7243 /* tap.mp3 in Resources */,
+				E72F811C165613705D10F5EE /* win.mp3 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -540,6 +600,17 @@
 				0F7660BAC77610758E07A1DD /* GastownSans-Semibold.ttf in Resources */,
 				4EDFB7ACB77BD03BDF6BC4DA /* Info-iOS.plist in Resources */,
 				8D60A40056CF70264F8802C2 /* OFL.txt in Resources */,
+				C47F8761EB2E7F0C35A03200 /* brick.mp3 in Resources */,
+				A6ADDD2701845E10A0A8541C /* deny.mp3 in Resources */,
+				001ED9DB30E16202A0B6EC70 /* food.mp3 in Resources */,
+				684319DB9397936E954DCB57 /* join.mp3 in Resources */,
+				057A429D7DEC26653EE388B6 /* music_day.mp3 in Resources */,
+				7C856C6BD2BBE678CB9CC5C5 /* music_night.mp3 in Resources */,
+				AB3CC10EC052F8979BF8F832 /* order.mp3 in Resources */,
+				3160484E4269AF7293B4BAED /* place.mp3 in Resources */,
+				D3ABE1B9DD19453E57193330 /* remove.mp3 in Resources */,
+				D771662D78B0EA4421875812 /* tap.mp3 in Resources */,
+				61880D060C097B6E7DB909C5 /* win.mp3 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -552,14 +623,12 @@
 			files = (
 				525CD80883CDAFB173EB22B4 /* AppPro.swift in Sources */,
 				8AC613CE04718DBF12400896 /* AudioManager.swift in Sources */,
-				1BC055DA69170852F02DC580 /* BuildMenu.swift in Sources */,
 				66DF13B9BD6A244C52D908F5 /* BuildSystem.swift in Sources */,
 				9CC6BE7C3C01FB9B50E8E95C /* Building.swift in Sources */,
 				B99DB61AEFD6C107BEBA71B0 /* BuildingModel.swift in Sources */,
 				FD8E1B2105CDA6D58433183F /* CameraController.swift in Sources */,
 				D249A0B8E26FC278059990B7 /* Colonist.swift in Sources */,
 				6428A438356CA35B26C5675D /* ColonistModel.swift in Sources */,
-				5B32BBFDA9E599893FE331A1 /* ColonistPanel.swift in Sources */,
 				E1D8E610FF96C948C992C3EC /* ColonySystem.swift in Sources */,
 				469F8973968BD55D5EA49828 /* GameScene+Backdrop.swift in Sources */,
 				5F931A7E2EDC45E53C37DF17 /* GameScene+Colony.swift in Sources */,
@@ -574,16 +643,17 @@
 				8B7207AC2F3C94ECAA606F8A /* MiniMap.swift in Sources */,
 				ADD076DC4CC63CE5C4108A3A /* Pathfinder.swift in Sources */,
 				5363CA27C15C05CCD54985C3 /* Resource.swift in Sources */,
-				80E9AEECEC3CAD5D3A00E88D /* ResourceBar.swift in Sources */,
 				9F9FEE70363FDA900BEA0266 /* ResourceModel.swift in Sources */,
 				0971965147880DAD13836DF6 /* ResourceSystem.swift in Sources */,
 				BE7EDC720226519D2428E4BC /* SaveManager.swift in Sources */,
 				DE7B8BED12723755B46520DB /* SettingsView.swift in Sources */,
 				E1F66A73D769CD4E03B01879 /* Theme.swift in Sources */,
+				1101156E3E1F14FC87B0DCAF /* Thief.swift in Sources */,
+				281A4942FF0F8B6A2185570A /* ThiefModel.swift in Sources */,
+				741C0760FA58F7E95806B42B /* ThiefSystem.swift in Sources */,
 				CD43EC5D5082A0FD31C7AEFC /* TileMap.swift in Sources */,
 				8335E03F7F79D42171AD93DD /* TileType.swift in Sources */,
 				0E81B27FC981A23D3B8D7CAC /* TimeSystem.swift in Sources */,
-				967863A5A792EF98F17EF503 /* TutorialView.swift in Sources */,
 				64781853811FA6F59CE592C3 /* View+Glass.swift in Sources */,
 				B069AD06858581F941CC1852 /* WorldGenerator.swift in Sources */,
 			);
@@ -595,14 +665,12 @@
 			files = (
 				9D5EFDDD9FC9B1C03822543E /* AppPro.swift in Sources */,
 				EF0592E228082728808DEDD5 /* AudioManager.swift in Sources */,
-				CEF12C9172BD5B01643D5754 /* BuildMenu.swift in Sources */,
 				2608D965033B4B95D00A2EC2 /* BuildSystem.swift in Sources */,
 				BA3AF5BBE092BAF2F1357E31 /* Building.swift in Sources */,
 				8A442373D5D462EEBA803DC6 /* BuildingModel.swift in Sources */,
 				20D07732E2CAB3EEE5055A11 /* CameraController.swift in Sources */,
 				A04F606E3DFAE34390E73096 /* Colonist.swift in Sources */,
 				8101D87B8F318B1D302850D7 /* ColonistModel.swift in Sources */,
-				6CE1859D66FF1AC0D78426E5 /* ColonistPanel.swift in Sources */,
 				146DA4402A827C0F8DA3511B /* ColonySystem.swift in Sources */,
 				53F84E162AFB42CC5DC57F43 /* GameScene+Backdrop.swift in Sources */,
 				C4A541A026F85553D8ED513D /* GameScene+Colony.swift in Sources */,
@@ -617,16 +685,17 @@
 				B91444E797391C0AEDC9DD63 /* MiniMap.swift in Sources */,
 				9733903A4D08FDAC81DC96E6 /* Pathfinder.swift in Sources */,
 				608A66AB61D3EF5DAFE88228 /* Resource.swift in Sources */,
-				A4FED9EDDD0691BEAAE75934 /* ResourceBar.swift in Sources */,
 				8984EFD715E8CE9F0421BB62 /* ResourceModel.swift in Sources */,
 				BCD90E270ADBFF5C157B7107 /* ResourceSystem.swift in Sources */,
 				3BC9C8DAE0A5BC1F3090D8F0 /* SaveManager.swift in Sources */,
 				B5CBFB27807FD14110CEC220 /* SettingsView.swift in Sources */,
 				0C2B4F439A48AFE17B5F447E /* Theme.swift in Sources */,
+				6BE27E609F7803A12EED8D6D /* Thief.swift in Sources */,
+				85F245ED6F1E9C732E5CC96E /* ThiefModel.swift in Sources */,
+				A2842A7BD1948516A6F5D454 /* ThiefSystem.swift in Sources */,
 				6A4BC90C1E918461F56BBFC3 /* TileMap.swift in Sources */,
 				4C889AF57FF5FC10570A93BD /* TileType.swift in Sources */,
 				3C6C05F909AA9EB4C4E5664A /* TimeSystem.swift in Sources */,
-				DB68BE12534D1A71DBA9D15A /* TutorialView.swift in Sources */,
 				3D690B64F0FD48CC74673A65 /* View+Glass.swift in Sources */,
 				2CD0A45F70255790B32A3C96 /* WorldGenerator.swift in Sources */,
 			);
@@ -740,7 +809,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 202612182000;
+				CURRENT_PROJECT_VERSION = 202612281800;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = QMM486NPYC;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -761,7 +830,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.3.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -898,7 +967,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 202612182000;
+				CURRENT_PROJECT_VERSION = 202612281800;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = QMM486NPYC;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -913,7 +982,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.3.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

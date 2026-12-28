@@ -36,38 +36,28 @@ export function setupInput(canvas, camera, state, callbacks) {
             case 's': camera.panY = 1; break;
             case 'a': camera.panX = -1; break;
             case 'd': camera.panX = 1; break;
-            case 'b':
-                state.showBuildMenu = !state.showBuildMenu;
-                if (!state.showBuildMenu) state.inputMode = 'normal';
-                safe(() => callbacks.onHudUpdate());
-                safe(() => callbacks.onTutorial('buildMenuOpened'));
-                break;
             case ' ':
                 e.preventDefault();
                 state.isPaused = !state.isPaused;
                 safe(() => callbacks.onHudUpdate());
                 break;
-            case '1': case '2': case '3': case '4':
-                const idx = parseInt(e.key) - 1;
-                if (idx < BuildingTypes.length) {
-                    state.selectedBuildingType = BuildingTypes[idx];
-                    state.inputMode = 'build';
-                    state.showBuildMenu = true;
-                    safe(() => callbacks.onHudUpdate());
-                }
+            case '1': case '2': case '3': case '4': case '5': {
+                const type = BuildingTypes[parseInt(e.key) - 1];
+                if (type) safe(() => callbacks.onPickBuilding(type));
                 break;
-            case 'x':
-                state.inputMode = state.inputMode === 'demolish' ? 'normal' : 'demolish';
-                safe(() => callbacks.onHudUpdate());
+            }
+            case 'x': case 'backspace': case 'delete':
+                safe(() => callbacks.onRemoveSelected());
                 break;
             case 'escape':
-                if (state.selectedColonistId || (state.selectedColonistIds && state.selectedColonistIds.size)) {
+                if (state.selectedColonistId || (state.selectedColonistIds && state.selectedColonistIds.size) || state.selectedBuildingId) {
                     state.selectedColonistId = null;
                     state.selectedColonistIds = new Set();
-                } else if (state.inputMode !== 'normal' || state.showBuildMenu) {
+                    state.selectedBuildingId = null;
+                } else if (state.inputMode !== 'normal') {
                     state.inputMode = 'normal';
                     state.selectedBuildingType = null;
-                    state.showBuildMenu = false;
+                    state._ghost = null;
                 } else {
                     state.showSettings = !state.showSettings;
                     state.isPaused = state.showSettings;
@@ -76,7 +66,6 @@ export function setupInput(canvas, camera, state, callbacks) {
                 break;
         }
 
-        safe(() => callbacks.onTutorial('wasdPressed'));
     });
 
     document.addEventListener('keyup', e => {
@@ -122,9 +111,6 @@ export function setupInput(canvas, camera, state, callbacks) {
             case 'build':
                 safe(() => callbacks.onPlaceBuilding(tile.col, tile.row));
                 break;
-            case 'demolish':
-                safe(() => callbacks.onDemolish(world.x, world.y));
-                break;
         }
     });
 
@@ -157,8 +143,7 @@ export function setupInput(canvas, camera, state, callbacks) {
             const sy = (e.clientY - rect.top) * (canvas.height / rect.height);
             const world = camera.screenToWorld(sx, sy, canvas);
             const tile = worldToTile(world.x, world.y);
-            state._ghostCol = tile.col;
-            state._ghostRow = tile.row;
+            safe(() => callbacks.onGhost(tile.col, tile.row));
         }
     });
 
@@ -181,7 +166,7 @@ export function setupInput(canvas, camera, state, callbacks) {
 
     canvas.addEventListener('wheel', e => {
         e.preventDefault();
-        camera.zoomBy(e.deltaY * 0.002);
+        camera.zoomBy(-e.deltaY * 0.002);   // wheel up (or fingers apart on a trackpad) zooms in
     }, { passive: false });
 
     canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -189,11 +174,13 @@ export function setupInput(canvas, camera, state, callbacks) {
     // Touch support
     let touches = {};
     let lastPinchDist = null;
+    let pinched = false;   // lifting the fingers after a pinch is not a tap
 
     canvas.addEventListener('touchstart', e => {
         e.preventDefault();
         for (const t of e.changedTouches) touches[t.identifier] = { x: t.clientX, y: t.clientY };
 
+        if (Object.keys(touches).length > 1) pinched = true;
         if (Object.keys(touches).length === 1) {
             const t = e.changedTouches[0];
             dragStart = { sx: t.clientX, sy: t.clientY, cx: camera.x, cy: camera.y };
@@ -210,8 +197,7 @@ export function setupInput(canvas, camera, state, callbacks) {
             const [a, b] = ids.map(id => touches[id]);
             const dist = Math.hypot(a.x - b.x, a.y - b.y);
             if (lastPinchDist !== null) {
-                const delta = lastPinchDist - dist;
-                camera.zoomBy(delta * 0.005);
+                camera.pinch(dist / lastPinchDist);
             }
             lastPinchDist = dist;
         } else if (isDragging && dragStart && ids.length === 1) {
@@ -225,7 +211,7 @@ export function setupInput(canvas, camera, state, callbacks) {
 
     canvas.addEventListener('touchend', e => {
         const t0 = e.changedTouches[0];
-        if (dragStart && t0 && Object.keys(touches).length === 1 &&
+        if (!pinched && dragStart && t0 && Object.keys(touches).length === 1 &&
             Math.hypot(t0.clientX - dragStart.sx, t0.clientY - dragStart.sy) < 8) {
             const rect = canvas.getBoundingClientRect();
             const sx = (t0.clientX - rect.left) * (canvas.width / rect.width);
@@ -233,11 +219,10 @@ export function setupInput(canvas, camera, state, callbacks) {
             const world = camera.screenToWorld(sx, sy, canvas);
             const tile = worldToTile(world.x, world.y);
             if (state.inputMode === 'build') safe(() => callbacks.onPlaceBuilding(tile.col, tile.row));
-            else if (state.inputMode === 'demolish') safe(() => callbacks.onDemolish(world.x, world.y));
             else safe(() => callbacks.onSelectEntity(world.x, world.y));
         }
         for (const t of e.changedTouches) delete touches[t.identifier];
         if (Object.keys(touches).length < 2) lastPinchDist = null;
-        if (Object.keys(touches).length === 0) { isDragging = false; dragStart = null; }
+        if (Object.keys(touches).length === 0) { isDragging = false; dragStart = null; pinched = false; }
     });
 }

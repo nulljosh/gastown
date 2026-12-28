@@ -6,7 +6,6 @@ final class InputHandler {
     weak var cameraController: CameraController?
 
     var onPlaceBuilding: ((Int, Int) -> Void)?
-    var onDemolish: ((CGPoint) -> Void)?
     var onSelectEntity: ((CGPoint) -> Void)?
     var onSave: (() -> Void)?
 
@@ -25,42 +24,29 @@ final class InputHandler {
         switch chars {
         case "w", "W":
             cameraController?.panDirection.y = 1
-            TutorialView.checkAdvance(gameState: gameState, event: .wasdPressed)
         case "s", "S":
             cameraController?.panDirection.y = -1
-            TutorialView.checkAdvance(gameState: gameState, event: .wasdPressed)
         case "a", "A":
             cameraController?.panDirection.x = -1
-            TutorialView.checkAdvance(gameState: gameState, event: .wasdPressed)
         case "d", "D":
             cameraController?.panDirection.x = 1
-            TutorialView.checkAdvance(gameState: gameState, event: .wasdPressed)
-        case "b", "B":
-            gameState.showBuildMenu.toggle()
-            if !gameState.showBuildMenu { gameState.inputMode = .normal }
-            TutorialView.checkAdvance(gameState: gameState, event: .buildMenuOpened)
         case " ": gameState.isPaused.toggle()
-        case "1": selectBuilding(.shelter, gameState: gameState)
-        case "2": selectBuilding(.generator, gameState: gameState)
-        case "3": selectBuilding(.drill, gameState: gameState)
-        case "4": selectBuilding(.beacon, gameState: gameState)
-        case "x", "X":
-            if gameState.inputMode == .demolish {
-                gameState.inputMode = .normal
-            } else {
-                gameState.inputMode = .demolish
-            }
+        case "1": gameState.pickBuilding(.shelter)
+        case "2": gameState.pickBuilding(.generator)
+        case "3": gameState.pickBuilding(.drill)
+        case "4": gameState.pickBuilding(.beacon)
+        case "5": gameState.pickBuilding(.dog)
+        case "x", "X": gameState.removeRequested = true
         default: break
         }
 
         if event.keyCode == 53 {
-            if !gameState.selectedColonistIds.isEmpty || gameState.selectedColonistId != nil {
-                gameState.selectedColonistIds = []
-                gameState.selectedColonistId = nil
-            } else if gameState.inputMode != .normal || gameState.showBuildMenu {
+            if !gameState.pickedIds.isEmpty || gameState.selectedBuildingId != nil {
+                gameState.clearPicked()
+                gameState.selectedBuildingId = nil
+            } else if gameState.inputMode != .normal {
                 gameState.inputMode = .normal
                 gameState.selectedBuildingType = nil
-                gameState.showBuildMenu = false
             } else {
                 gameState.showSettings.toggle()
                 gameState.isPaused = gameState.showSettings
@@ -104,8 +90,6 @@ final class InputHandler {
             onSelectEntity?(location)
         case .build:
             onPlaceBuilding?(tilePos.col, tilePos.row)
-        case .demolish:
-            onDemolish?(location)
         }
     }
 
@@ -122,12 +106,6 @@ final class InputHandler {
     }
 
     func handlePinch(scale: CGFloat) {
-        cameraController?.zoom(by: (1 - scale) * 2)
-    }
-
-    private func selectBuilding(_ type: BuildingType, gameState: GameState) {
-        gameState.selectedBuildingType = type
-        gameState.inputMode = .build
-        gameState.showBuildMenu = true
+        cameraController?.pinch(scale: scale)
     }
 }

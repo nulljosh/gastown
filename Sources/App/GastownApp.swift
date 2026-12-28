@@ -109,7 +109,7 @@ struct GameView: View {
             try? await Task.sleep(for: .seconds(2))
             switch shot {
             case 2: gameState.selectedColonistId = gameState.colonists.first?.id
-            case 3: gameState.selectedBuildingType = BuildingType.allCases.first
+            case 3: gameState.pickBuilding(.shelter)
             default: gameState.selectedBuildingType = nil
             }
         }

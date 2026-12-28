@@ -28,6 +28,10 @@ final class Pathfinder {
         }
     }
 
+    func isWalkable(col: Int, row: Int) -> Bool {
+        index(col, row).map { $0 < walkable.count && walkable[$0] } ?? false
+    }
+
     func removeNode(col: Int, row: Int) {
         if let i = index(col, row), i < walkable.count { walkable[i] = false }
     }

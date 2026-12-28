@@ -6,7 +6,7 @@ A Vancouver colony game where you command a crew, build machines that run themse
 
 ## How it runs
 
-**macOS**: `Sources/App/GastownApp.swift` is the entry point. A SwiftUI window hosts an `SKView` with `GameScene` for rendering. Keyboard and mouse go through `InputHandler`, which emits commands to `GameState`. Each tick `GameScene` runs the systems in order: `JobSystem` (colonists walk), `ResourceSystem` (gathering and node respawn), `ColonySystem` (machines, recruits, win), `TimeSystem` (clock). The HUD (resource bar, build menu, colonist panel, tutorial) is SwiftUI layered on top.
+**macOS**: `Sources/App/GastownApp.swift` is the entry point. A SwiftUI window hosts an `SKView` with `GameScene` for rendering. Keyboard and mouse go through `InputHandler`, which emits commands to `GameState`. Each tick `GameScene` runs the systems in order: `JobSystem` (colonists walk), `ResourceSystem` (gathering and node respawn), `ColonySystem` (machines, recruits, win), `TimeSystem` (clock). The HUD (supply chips, clock bar, one line of help, build cards) is SwiftUI layered on top, all in `HUDView.swift`.
 
 **iOS**: `Sources/AppiOS/GastownApp.swift` is the entry point. Touch (tap, drag, pinch) goes through the same `InputHandler` into the same `GameScene`.
 
@@ -26,7 +26,7 @@ Start: 30 food, 40 materials, 0 power. One tick is 0.25 s, 240 ticks make a day,
 | Recruit | `ColonySystem.recruitTick` | Once a day, if there is a free bed and 10 food, a new colonist arrives idle. 4 base beds, +4 per shelter, 20 max |
 | Win | `ColonySystem.isVictory` | The Steam Clock is built |
 
-Buildings (`BuildingModel.swift`): Shelter 10 materials, Generator 15 materials, Drill 12 materials and 2 power, Steam Clock 8000 materials and 1000 power.
+Buildings (`BuildingModel.swift`): Shelter 10 materials, Generator 15 materials, Drill 12 materials and 2 power, Steam Clock in three stages (400 materials; 2000 and 250 power; 5600 and 750 power).
 
 ## Game logic
 
@@ -36,7 +36,7 @@ Buildings (`BuildingModel.swift`): Shelter 10 materials, Generator 15 materials,
 | `Sources/Game/Scenes/GameScene.swift` | Main loop, wires the systems, renders the map and entities, camera, selection, rain, the win banner |
 | `Sources/Game/Scenes/GameScene+Backdrop.swift`, `+Colony.swift` | The city running behind the title menu, and the `-colony` QA colony used for store screenshots |
 | `Sources/Game/Scenes/MenuScene.swift` | Title screen, load-game UI, new game |
-| `Sources/Game/Input/InputHandler.swift` | Platform-agnostic key, mouse, touch, scroll, pan and pinch capture; emits place, demolish, select and save callbacks |
+| `Sources/Game/Input/InputHandler.swift` | Platform-agnostic key, mouse, touch, scroll, pan and pinch capture; emits place, select and save callbacks |
 | `Sources/Game/Camera/CameraController.swift` | Camera node, pan, zoom 0.5 to 3.0x, center on entity |
 
 ## Systems
@@ -46,7 +46,7 @@ Buildings (`BuildingModel.swift`): Shelter 10 materials, Generator 15 materials,
 | `Sources/Game/Systems/JobSystem.swift` | Player move and gather orders, path stepping. Colonists only act on orders |
 | `Sources/Game/Systems/ResourceSystem.swift` | Node respawn and gathering |
 | `Sources/Game/Systems/ColonySystem.swift` | Generators, drills, daily recruits, the win check |
-| `Sources/Game/Systems/BuildSystem.swift` | Placement checks (bounds, walkable tiles), ghost preview, demolish |
+| `Sources/Game/Systems/BuildSystem.swift` | Placement checks (bounds, walkable tiles), snap to the nearest spot, ghost preview, remove |
 | `Sources/Game/Systems/TimeSystem.swift` | Tick accumulator, hour of day, night flag, pause |
 | `Sources/Game/Systems/Pathfinder.swift` | Walkable bitmap and a breadth-first search (4-way, equal cost), plus paths to a tile beside a node |
 
@@ -65,8 +65,8 @@ Buildings (`BuildingModel.swift`): Shelter 10 materials, Generator 15 materials,
 | `Sources/Game/Entities/` | Sprite nodes for `Building`, `Colonist` and `Resource` |
 | `Sources/Models/` | `BuildingModel` (shelter, generator, drill, Steam Clock), `ColonistModel` (idle or gather, path), `ResourceModel` (food, materials, power, respawn), `SaveManager` |
 | `Sources/HUD/HUDView.swift`, `ResourceBar.swift` | Top-level layout and the three resource pills |
-| `Sources/HUD/BuildMenu.swift`, `ColonistPanel.swift` | The four buildings with costs, and the selected colonist's job buttons |
-| `Sources/HUD/SettingsView.swift`, `TutorialView.swift` | Audio, theme, pause, saves, controls list; the skippable step-by-step tutorial |
+| `Sources/HUD/BuildMenu.swift`, `ColonistPanel.swift` | The five buildings with costs, and the selected colonist's job buttons |
+| `Sources/HUD/SettingsView.swift` | Audio, theme, pause, saves, controls list |
 | `Sources/HUD/Theme.swift`, `View+Glass.swift`, `MiniMap.swift` | Palette and constants, Liquid Glass on iOS 26 with a material fallback, a minimap stub |
 | `Sources/Audio/AudioManager.swift` | Sound effects through AVAudioEngine, toggled in Settings |
 
@@ -77,7 +77,7 @@ Buildings (`BuildingModel.swift`): Shelter 10 materials, Generator 15 materials,
 | `scripts/gen_sprites.py` | Draws every sprite from one palette (noir night, clay and cream) into `Resources/Assets.xcassets` and `web/sprites/` |
 | `watchos/` | watchOS quick-reference for the buildings. Not a live save mirror, no pairing |
 | `landing/`, `scripts/build-site.sh` | The landing page at `/` and the web game at `/app/` |
-| `Tests/SimTests.swift` | World generation, pathfinding, build rules, gather, drill, generator, recruit and win rules, save round trip, tutorial |
+| `Tests/SimTests.swift` | World generation, pathfinding, build rules, gather, drill, generator, recruit and win rules, save round trip, tap orders, snapping, the help line |
 
 ## Gotchas
 

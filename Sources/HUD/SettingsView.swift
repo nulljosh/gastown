@@ -30,17 +30,21 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.yellow)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    controlRow(key: "Drag",       action: "Pan camera")
-                    controlRow(key: "Pinch",      action: "Zoom in/out")
-                    controlRow(key: "Tap",        action: "Select / place")
-                    controlRow(key: "Tap, then tile", action: "Move selected colonist")
+                    controlRow(key: "Tap a pile",   action: "Send the crew")
+                    controlRow(key: "Tap crew",     action: "Then a spot: send just them")
+                    controlRow(key: "Tap a card",   action: "Then the street: build")
+                    controlRow(key: "Tap a building", action: "See it, remove it")
+                    controlRow(key: "Drag, pinch",  action: "Look around, zoom")
                     #if os(macOS)
-                    controlRow(key: "WASD",       action: "Pan camera")
-                    controlRow(key: "B",          action: "Build menu")
-                    controlRow(key: "1-4",        action: "Select building")
-                    controlRow(key: "Space",      action: "Pause")
-                    controlRow(key: "Cmd+S",      action: "Save")
-                    controlRow(key: "Esc",        action: "Cancel / deselect")
+                    controlRow(key: "Click a pile", action: "Send the crew")
+                    controlRow(key: "Click crew",   action: "Then a spot: send just them")
+                    controlRow(key: "Drag a box",   action: "Pick several crew")
+                    controlRow(key: "Card or 1-4",  action: "Then the street: build")
+                    controlRow(key: "Building, X",  action: "Remove it")
+                    controlRow(key: "WASD, scroll", action: "Look around, zoom")
+                    controlRow(key: "Space",        action: "Pause")
+                    controlRow(key: "Cmd+S",        action: "Save")
+                    controlRow(key: "Esc",          action: "Cancel")
                     #endif
                 }
 
@@ -81,6 +85,17 @@ struct SettingsView: View {
                 .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { _ in isFullScreen = true }
                 .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { _ in isFullScreen = false }
                 #endif
+
+                Toggle(isOn: Binding(
+                    get: { gameState.musicEnabled },
+                    set: { gameState.musicEnabled = $0 }
+                )) {
+                    Text("Music")
+                        .font(.gastown(size: 13))
+                        .foregroundStyle(Theme.text1)
+                }
+                .toggleStyle(.switch)
+                .tint(Theme.accent)
 
                 Toggle(isOn: Binding(
                     get: { gameState.soundEnabled },

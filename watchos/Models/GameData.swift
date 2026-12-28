@@ -22,6 +22,7 @@ enum BuildingType: String, CaseIterable {
     case generator
     case drill
     case beacon
+    case dog
 
     var displayName: String {
         switch self {
@@ -29,6 +30,7 @@ enum BuildingType: String, CaseIterable {
         case .generator: "Generator"
         case .drill: "Drill"
         case .beacon: "Steam Clock"
+        case .dog: "Guard Dog"
         }
     }
 
@@ -38,6 +40,7 @@ enum BuildingType: String, CaseIterable {
         case .generator: [.materials: 15]
         case .drill: [.materials: 12, .power: 2]
         case .beacon: [.materials: 8000, .power: 1000]
+        case .dog: [.materials: 20]
         }
     }
 
@@ -54,6 +57,7 @@ enum BuildingType: String, CaseIterable {
         case .generator: "+1 power every 2 ticks"
         case .drill: "Next to a resource: mines it, burns power"
         case .beacon: "Raise it to win"
+        case .dog: "Chases off thieves within 5 tiles"
         }
     }
 }
