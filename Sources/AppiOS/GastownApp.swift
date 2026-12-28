@@ -107,6 +107,7 @@ struct GameSceneView: UIViewRepresentable {
             scene.savedData = SaveManager.shared.load(slot: slot)
         }
         view.calmForTests()
+        view.hideTilesFromTests()
         view.presentScene(scene)
 
         let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePinch(_:)))
@@ -134,6 +135,14 @@ struct GameSceneView: UIViewRepresentable {
 }
 
 private extension SKView {
+    /// `-colony` (store pictures, UI tests): keeps the board's thousands of tiles out of what a UI test reads. With them
+    /// in, one look took over a minute and timed out, so the test never found the build cards. Nothing on screen changes.
+    func hideTilesFromTests() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-colony") { automationElements = [] }
+        #endif
+    }
+
     /// `-calm` (UI tests): the scene stops after a second, so a slow CI simulator has time to answer taps on the title screen.
     func calmForTests() {
         guard GastownApp.calm else { return }
