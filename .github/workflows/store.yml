@@ -41,7 +41,7 @@ jobs:
           xcrun simctl create store-ipad "$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; print([d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if d["name"].startswith("iPad Pro 13-inch")][-1])')"
           for d in "iPhone 17 Pro Max" store-ipad; do
             name=${d// /-}
-            xcodebuild test -quiet -project Gastown.xcodeproj -scheme Gastown-iOS -destination "platform=iOS Simulator,name=$d" -only-testing:UITests/PaywallTests/testColonyScreens -resultBundlePath "$name.xcresult" CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep -E "error:|failed" build.log | sort -u | head -20; exit 1; }
+            xcodebuild test -quiet -project Gastown.xcodeproj -scheme Gastown-iOS -destination "platform=iOS Simulator,name=$d" -only-testing:GastownUITests/PaywallTests/testColonyScreens -resultBundlePath "$name.xcresult" CODE_SIGN_IDENTITY=- > build.log 2>&1 || { grep -E "error:|failed" build.log | sort -u | head -20; exit 1; }
             xcrun xcresulttool export attachments --path "$name.xcresult" --output-path "shots/$name"
           done
       - name: Photograph the game on the Mac
