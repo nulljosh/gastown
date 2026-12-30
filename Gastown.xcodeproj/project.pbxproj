@@ -49,6 +49,7 @@
 		6CE1859D66FF1AC0D78426E5 /* ColonistPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D1C9C81E3F83DAF0F2FB2FF /* ColonistPanel.swift */; };
 		7169AF97B15F13848377ADFA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 91FE93FD9B8B955069B139DE /* Assets.xcassets */; };
 		7840D0329EA69878E93A1113 /* MenuScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3B73EDF4221F3E99C34757 /* MenuScene.swift */; };
+		7E3513C16113431D60368884 /* GameData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D12FD82BEB3FFD5731C0FF3 /* GameData.swift */; };
 		80E9AEECEC3CAD5D3A00E88D /* ResourceBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50A15F64D3961AD4789DDCC /* ResourceBar.swift */; };
 		8101D87B8F318B1D302850D7 /* ColonistModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7029DB69EB0292F154F8747 /* ColonistModel.swift */; };
 		8335E03F7F79D42171AD93DD /* TileType.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C1CEE4B21F7BD2C1F6B5DF /* TileType.swift */; };
@@ -64,6 +65,7 @@
 		8C0F666A06A4310FD019B810 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 91FE93FD9B8B955069B139DE /* Assets.xcassets */; };
 		8D60A40056CF70264F8802C2 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = A06A2ABA316373F22D0721C1 /* OFL.txt */; };
 		8EC3EA75FACFD8E0027486F6 /* InputHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2766244A93F1D3BE40884A89 /* InputHandler.swift */; };
+		8F27814A6363F7F430C418ED /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 961CA13CF818497E02B2634B /* Assets.xcassets */; };
 		8F9C7B7F7177FB23E1C407FE /* GastownSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8698AE57078F234D85B200DD /* GastownSans-Medium.ttf */; };
 		967863A5A792EF98F17EF503 /* TutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB3A655A5590D550B1E8BB9 /* TutorialView.swift */; };
 		9733903A4D08FDAC81DC96E6 /* Pathfinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2593A374AED4A93B44851471 /* Pathfinder.swift */; };
@@ -83,6 +85,7 @@
 		BA3AF5BBE092BAF2F1357E31 /* Building.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25809AB768133CC115A1F400 /* Building.swift */; };
 		BCD90E270ADBFF5C157B7107 /* ResourceSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2D3340B5B150195F45CBCA /* ResourceSystem.swift */; };
 		BE7EDC720226519D2428E4BC /* SaveManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF68D0CA2810A8EEC8A2155F /* SaveManager.swift */; };
+		C12F90B9DA1F82CA6B69D6B2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF92D8990AB0FE3D28EE93AA /* ContentView.swift */; };
 		C4A541A026F85553D8ED513D /* GameScene+Colony.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100E2A2EC4A108607864755B /* GameScene+Colony.swift */; };
 		C535AF5E892A6C6A9304AAD5 /* Gastown.icon in Resources */ = {isa = PBXBuildFile; fileRef = 293F8A3D60190DD3BE192C58 /* Gastown.icon */; };
 		C626FEDAA663521F63E6BA1F /* GastownPro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB4E66958831CB1FD77A8A8 /* GastownPro.swift */; };
@@ -92,10 +95,13 @@
 		CEF12C9172BD5B01643D5754 /* BuildMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8EF4DE4A8B0D6BB69FA68EC /* BuildMenu.swift */; };
 		D249A0B8E26FC278059990B7 /* Colonist.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0CAFFD76DAFDE2273D1B623 /* Colonist.swift */; };
 		D3DF7B91369123997CDA46B3 /* MenuScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B3B73EDF4221F3E99C34757 /* MenuScene.swift */; };
+		D4CBF47EF3A3E6420734C939 /* GastownWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95F8796C0D8BE99EE2F9ADF9 /* GastownWatchApp.swift */; };
 		D501023A92959DDB3EAB0564 /* GameState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB5B500235295D5BA186E6FB /* GameState.swift */; };
 		D7EA96A33867DD0F07DDFABA /* PaywallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 039E6BA1B018A1A48074A2CD /* PaywallTests.swift */; };
+		D8C58328996C976BF0EDBDE4 /* BuildingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EED09EB13904CDF890BB2015 /* BuildingsView.swift */; };
 		DB68BE12534D1A71DBA9D15A /* TutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FB3A655A5590D550B1E8BB9 /* TutorialView.swift */; };
 		DE7B8BED12723755B46520DB /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE41D6B7C2B09963D7E88AD1 /* SettingsView.swift */; };
+		E0A0633CFBB9F00803460517 /* GastownWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B83C672F8BA2EEC1B2840D94 /* GastownWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E1D8E610FF96C948C992C3EC /* ColonySystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B88711443489637B13156F /* ColonySystem.swift */; };
 		E1F66A73D769CD4E03B01879 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C272C34E1C4AD322BCC7B4 /* Theme.swift */; };
 		EF0592E228082728808DEDD5 /* AudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F806BE3FF4BE649636B19464 /* AudioManager.swift */; };
@@ -110,6 +116,13 @@
 			remoteGlobalIDString = 11EBFF73D6AB62103D051DA5;
 			remoteInfo = Gastown;
 		};
+		B10BE871C183F957EFBD2B31 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2909FA3AE48163842B70B57B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F0B9391FD963CEE71C726125;
+			remoteInfo = GastownWatch;
+		};
 		DFFDC15B529FCF45693AB98B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 2909FA3AE48163842B70B57B /* Project object */;
@@ -119,6 +132,20 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		BE02EBE2039955628D793314 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				E0A0633CFBB9F00803460517 /* GastownWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		01B0E0EC52A4417A28C5A34C /* GastownApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastownApp.swift; sourceTree = "<group>"; };
 		039E6BA1B018A1A48074A2CD /* PaywallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallTests.swift; sourceTree = "<group>"; };
@@ -127,6 +154,7 @@
 		0EBDA10692A590F8331E3407 /* JobSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobSystem.swift; sourceTree = "<group>"; };
 		0F36878462A4F431FD33146A /* AppPro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPro.swift; sourceTree = "<group>"; };
 		100E2A2EC4A108607864755B /* GameScene+Colony.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameScene+Colony.swift"; sourceTree = "<group>"; };
+		1D12FD82BEB3FFD5731C0FF3 /* GameData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameData.swift; sourceTree = "<group>"; };
 		22B5E54D0D95492FDB09C1E5 /* GastownSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GastownSans-Regular.ttf"; sourceTree = "<group>"; };
 		25809AB768133CC115A1F400 /* Building.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Building.swift; sourceTree = "<group>"; };
 		2593A374AED4A93B44851471 /* Pathfinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pathfinder.swift; sourceTree = "<group>"; };
@@ -146,6 +174,8 @@
 		8A7F5B1029625C2D2063FA0E /* GastownSans-Semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GastownSans-Semibold.ttf"; sourceTree = "<group>"; };
 		8FB3A655A5590D550B1E8BB9 /* TutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialView.swift; sourceTree = "<group>"; };
 		91FE93FD9B8B955069B139DE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		95F8796C0D8BE99EE2F9ADF9 /* GastownWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GastownWatchApp.swift; sourceTree = "<group>"; };
+		961CA13CF818497E02B2634B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		9881010EA2A3FAF0B8785A15 /* MiniMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniMap.swift; sourceTree = "<group>"; };
 		98C272C34E1C4AD322BCC7B4 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A06A2ABA316373F22D0721C1 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
@@ -153,11 +183,13 @@
 		A97AF2600E9F1A7B9DBB277C /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
 		AFE42912AC6179097A61DCC1 /* WorldGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldGenerator.swift; sourceTree = "<group>"; };
 		B0CAFFD76DAFDE2273D1B623 /* Colonist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Colonist.swift; sourceTree = "<group>"; };
+		B83C672F8BA2EEC1B2840D94 /* GastownWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GastownWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B8EF4DE4A8B0D6BB69FA68EC /* BuildMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildMenu.swift; sourceTree = "<group>"; };
 		C50A15F64D3961AD4789DDCC /* ResourceBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceBar.swift; sourceTree = "<group>"; };
 		C880AFC71614E9D1601843E4 /* TimeSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeSystem.swift; sourceTree = "<group>"; };
 		CB5B500235295D5BA186E6FB /* GameState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameState.swift; sourceTree = "<group>"; };
 		CF68D0CA2810A8EEC8A2155F /* SaveManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveManager.swift; sourceTree = "<group>"; };
+		CF92D8990AB0FE3D28EE93AA /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		D08606A90EE39FF54091B9C4 /* GastownUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GastownUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D2B88711443489637B13156F /* ColonySystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColonySystem.swift; sourceTree = "<group>"; };
 		D573F7E1E07C70E39BA1F892 /* BuildingModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildingModel.swift; sourceTree = "<group>"; };
@@ -167,6 +199,7 @@
 		E7029DB69EB0292F154F8747 /* ColonistModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColonistModel.swift; sourceTree = "<group>"; };
 		EBE3D47EF66E7F55859F0F73 /* ResourceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResourceModel.swift; sourceTree = "<group>"; };
 		EEC26CA7315E5BE29D5FCA43 /* Gastown-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Gastown-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		EED09EB13904CDF890BB2015 /* BuildingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildingsView.swift; sourceTree = "<group>"; };
 		F0C1CEE4B21F7BD2C1F6B5DF /* TileType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileType.swift; sourceTree = "<group>"; };
 		F24565DEBAFFBCC7E2DC4B3C /* SimTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimTests.swift; sourceTree = "<group>"; };
 		F5B9288C3694A662FDD66A50 /* Info-iOS.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Info-iOS.plist"; sourceTree = "<group>"; };
@@ -212,6 +245,16 @@
 				0B3B73EDF4221F3E99C34757 /* MenuScene.swift */,
 			);
 			path = Scenes;
+			sourceTree = "<group>";
+		};
+		39469CF454956DADD6FD3DCE /* watchos */ = {
+			isa = PBXGroup;
+			children = (
+				961CA13CF818497E02B2634B /* Assets.xcassets */,
+				CF92D8990AB0FE3D28EE93AA /* ContentView.swift */,
+				95F8796C0D8BE99EE2F9ADF9 /* GastownWatchApp.swift */,
+			);
+			path = watchos;
 			sourceTree = "<group>";
 		};
 		3A7E6E0E72AC2EEECFA119EB /* Models */ = {
@@ -311,12 +354,22 @@
 			path = Sources;
 			sourceTree = "<group>";
 		};
+		995DC955020CF43FEB65E254 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				1D12FD82BEB3FFD5731C0FF3 /* GameData.swift */,
+			);
+			name = Models;
+			path = watchos/Models;
+			sourceTree = "<group>";
+		};
 		D00C44B2D99E77E42FB78F09 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				EEC26CA7315E5BE29D5FCA43 /* Gastown-iOS.app */,
 				A0C79600C2ED9D05D55CB42A /* Gastown.app */,
 				D08606A90EE39FF54091B9C4 /* GastownUITests.xctest */,
+				B83C672F8BA2EEC1B2840D94 /* GastownWatch.app */,
 				E33F136310C61CDFD7A7AC26 /* SimTests.xctest */,
 			);
 			name = Products;
@@ -327,10 +380,13 @@
 			children = (
 				293F8A3D60190DD3BE192C58 /* Gastown.icon */,
 				11CED08AF83B3FDFEE85DEE0 /* AppiOS */,
+				995DC955020CF43FEB65E254 /* Models */,
 				4FE1B77E1BC4BDB6DA711707 /* Resources */,
 				9307C6CDE48001C06F75725F /* Sources */,
 				0B0606F88EFD6CD68DF3CD98 /* Tests */,
 				7B20C1EF143C4A86FBD7901F /* UITests */,
+				D7FF0A374ACBCB0B6F85499E /* Views */,
+				39469CF454956DADD6FD3DCE /* watchos */,
 				D00C44B2D99E77E42FB78F09 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -341,6 +397,15 @@
 				A97AF2600E9F1A7B9DBB277C /* CameraController.swift */,
 			);
 			path = Camera;
+			sourceTree = "<group>";
+		};
+		D7FF0A374ACBCB0B6F85499E /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				EED09EB13904CDF890BB2015 /* BuildingsView.swift */,
+			);
+			name = Views;
+			path = watchos/Views;
 			sourceTree = "<group>";
 		};
 		D92F1705F6680FADA874BF03 /* Input */ = {
@@ -407,10 +472,12 @@
 			buildPhases = (
 				B7EBFD46AC8A03C36F40AC31 /* Sources */,
 				DEE27D5E003CF6DCA7C949EB /* Resources */,
+				BE02EBE2039955628D793314 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				EC07575E89E83A5E87FC1EE4 /* PBXTargetDependency */,
 			);
 			name = "Gastown-iOS";
 			packageProductDependencies = (
@@ -456,6 +523,24 @@
 			productReference = E33F136310C61CDFD7A7AC26 /* SimTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		F0B9391FD963CEE71C726125 /* GastownWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E80FCE3B785735234A935E7A /* Build configuration list for PBXNativeTarget "GastownWatch" */;
+			buildPhases = (
+				739A215E4451A06A43F7E12D /* Sources */,
+				55461C0CD6BCF7E42CDBEEA4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GastownWatch;
+			packageProductDependencies = (
+			);
+			productName = GastownWatch;
+			productReference = B83C672F8BA2EEC1B2840D94 /* GastownWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -478,6 +563,10 @@
 					E445DEB5679EBB32F76184A8 = {
 						DevelopmentTeam = QMM486NPYC;
 					};
+					F0B9391FD963CEE71C726125 = {
+						DevelopmentTeam = QMM486NPYC;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 5FC484142935D99B39B0C499 /* Build configuration list for PBXProject "Gastown" */;
@@ -494,6 +583,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				F0B9391FD963CEE71C726125 /* GastownWatch */,
 				11EBFF73D6AB62103D051DA5 /* Gastown */,
 				42C8505A3E7CBCDD06EFF5A9 /* Gastown-iOS */,
 				6554A6C9074C5B5BFAB351E5 /* GastownUITests */,
@@ -516,6 +606,14 @@
 				8450A96E0A85356F1C373E33 /* GastownSans-Semibold.ttf in Resources */,
 				32D25F2DCEE84C0C6B6D61A1 /* Info-iOS.plist in Resources */,
 				83F70857144870676730B933 /* OFL.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		55461C0CD6BCF7E42CDBEEA4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8F27814A6363F7F430C418ED /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -586,6 +684,17 @@
 				967863A5A792EF98F17EF503 /* TutorialView.swift in Sources */,
 				64781853811FA6F59CE592C3 /* View+Glass.swift in Sources */,
 				B069AD06858581F941CC1852 /* WorldGenerator.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		739A215E4451A06A43F7E12D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D8C58328996C976BF0EDBDE4 /* BuildingsView.swift in Sources */,
+				C12F90B9DA1F82CA6B69D6B2 /* ContentView.swift in Sources */,
+				7E3513C16113431D60368884 /* GameData.swift in Sources */,
+				D4CBF47EF3A3E6420734C939 /* GastownWatchApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -661,6 +770,11 @@
 			target = 11EBFF73D6AB62103D051DA5 /* Gastown */;
 			targetProxy = 3934F1325F50E0929D9AFBFE /* PBXContainerItemProxy */;
 		};
+		EC07575E89E83A5E87FC1EE4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F0B9391FD963CEE71C726125 /* GastownWatch */;
+			targetProxy = B10BE871C183F957EFBD2B31 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -683,6 +797,26 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
+		};
+		4B0E2110D369FE1A061588A7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = QMM486NPYC;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				INFOPLIST_KEY_CFBundleDisplayName = Gastown;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.heyitsmejosh.nyc;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.heyitsmejosh.nyc.watchos;
+				PRODUCT_NAME = Gastown;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
 		};
 		5E3372D92B435444312960EA /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -824,6 +958,26 @@
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gastown.app/Contents/MacOS/Gastown";
 			};
 			name = Debug;
+		};
+		A81383074C07DC5F51D4C885 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = QMM486NPYC;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				INFOPLIST_KEY_CFBundleDisplayName = Gastown;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.heyitsmejosh.nyc;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.heyitsmejosh.nyc.watchos;
+				PRODUCT_NAME = Gastown;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
 		};
 		C67B18C45A7346DECE8A57CA /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -987,6 +1141,15 @@
 			buildConfigurations = (
 				87B3EE9935E23EDC054C4AD5 /* Debug */,
 				C67B18C45A7346DECE8A57CA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E80FCE3B785735234A935E7A /* Build configuration list for PBXNativeTarget "GastownWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4B0E2110D369FE1A061588A7 /* Debug */,
+				A81383074C07DC5F51D4C885 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
