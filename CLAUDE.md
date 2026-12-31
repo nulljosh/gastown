@@ -28,7 +28,7 @@ Live /loop on gastown: fix the game, QA until it works. See `docs/LOOP-HANDOFF.m
 
 - **Sources/**: the only game source tree and the build target (see `project.yml`). Game logic, models, HUD.
 - **web/**: the browser game, plain ES modules, no bundler. `scripts/build-site.sh` copies it to `dist/app/`.
-- **watchos/**: quick-reference companion app, its own XcodeGen project.
+- **watchos/**: quick-reference watch app, built by the root project.yml and shipped inside the iPhone app.
 - `Sources-Shared/`, `Sources-macOS/`, `Sources-iOS/`, `nyc-ios/` are gone. Don't recreate them.
 
 ## Run
@@ -57,7 +57,7 @@ xcodegen generate && open Gastown.xcodeproj
 - Store screenshots must show gameplay. The title screen counts as a splash (2.3.3 rejection, 2026-08-26). Capture from a Release sim build.
 - `showsFPS`/`showsNodeCount` stay behind `#if DEBUG`.
 - Resubmitting after UNRESOLVED_ISSUES means cancelling that submission first.
-- Watch app (`watchos/`) is a standalone quick reference ported from `Sources/Models/`: no pairing, network or App Group.
+- Watch app (`watchos/`, inside the iPhone app) is a standalone quick reference ported from `Sources/Models/`: no pairing, network or App Group.
 
 ## Open
 - Define concrete next steps to ship the game
